@@ -46,7 +46,7 @@ DEFAULTS: dict[str, Any] = {
         },
     },
     "links": {"telegram": "", "viber": "", "whatsapp": ""},
-    "wikipedia": {"language": "uk", "refresh_days": 90, "backfill_per_run": 6},
+    "wikipedia": {"language": "uk", "refresh_days": 90, "backfill_per_run": 3},
 }
 
 
@@ -116,7 +116,20 @@ class Config:
     # Frequently used values -------------------------------------------------
     @property
     def site_url(self) -> str:
-        return str(self.get("site.url", "")).rstrip("/")
+        """site.url from the config; when left empty/placeholder, derived from cname or the GitHub repo."""
+        url = str(self.get("site.url", "") or "").strip().rstrip("/")
+        if url and "example.github.io" not in url:
+            return url
+        cname = str(self.get("site.cname", "") or "").strip().strip("/")
+        if cname:
+            return f"https://{cname}"
+        repo = env("GITHUB_REPOSITORY")
+        if repo and "/" in repo:
+            owner, name = repo.split("/", 1)
+            if name.lower() == f"{owner.lower()}.github.io":
+                return f"https://{owner.lower()}.github.io"
+            return f"https://{owner.lower()}.github.io/{name}"
+        return url or "https://example.github.io/dayfacts"
 
     @property
     def timezone(self) -> str:

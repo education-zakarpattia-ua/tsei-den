@@ -111,7 +111,7 @@ class SiteBuilder:
         extra = [h for h in merged if isinstance(h, Fact)]
         ua = [h for h in extra if h.group == "ukraine"]
         world = [h for h in extra if h.group != "ukraine"]
-        other = [h for h in wiki_h if h.group.startswith("country:")]
+        other = [h for h in wiki_h if h.group.startswith("country:") or h.group in ("religious", "national", "professional")]
         rows = {k: [] for k in ("event", "birth", "death")}
         for f in sorted((f for f in facts if f.kind in rows), key=lambda f: (f.year if f.year is not None else 9999)):
             rows[f.kind].append(_fact_row(f, d.year))

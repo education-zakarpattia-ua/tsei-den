@@ -18,7 +18,7 @@ def test_site_build(cfg, offline, tmp_path):
     assert "Пост дня" in home and "Міжнародний день мігрантів" in home
     assert '<link rel="canonical" href="https://test.example/df/12-18/">' in day
     assert "https://test.example/df/img/2026-12-18.png" in day  # og:image = the post card
-    assert "Пауль Клеє" in day and "Свята в інших країнах" in day
+    assert "Пауль Клеє" in day and "Інші країни та церковні пам" in day
     assert (out / "img" / "2026-12-18.png").stat().st_size > 5000
     assert (out / "img" / "2026-12-19.png").exists()  # upcoming drafts get public pictures too
     for name in ("feed.xml", "sitemap.xml"):

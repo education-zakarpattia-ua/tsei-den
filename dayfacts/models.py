@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import asdict, dataclass, field
+from urllib.parse import quote
 
 KINDS = ("holiday", "event", "birth", "death")
 
@@ -15,11 +16,16 @@ class Page:
     thumb: str = ""
     xlen: int = 0  # length of the article summary — a rough popularity signal
 
+    @staticmethod
+    def article_url(title: str, lang: str = "uk") -> str:
+        return f"https://{lang}.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}"
+
     @classmethod
     def from_dict(cls, d: dict) -> "Page":
+        title = d.get("title", "")
         return cls(
-            title=d.get("title", ""),
-            url=d.get("url", ""),
+            title=title,
+            url=d.get("url") or (cls.article_url(title) if title else ""),
             desc=d.get("desc", ""),
             thumb=d.get("thumb", ""),
             xlen=int(d.get("xlen", 0) or 0),
@@ -50,8 +56,15 @@ class Fact:
 
     def to_dict(self) -> dict:
         d = asdict(self)
-        # keep the cache compact: drop empty values
-        d["pages"] = [{k: v for k, v in p.items() if v} for p in d["pages"]]
+        # Keep the cache compact: article links are rebuilt from titles (percent-encoded
+        # Cyrillic URLs are long), thumbnails are kept for the main article only.
+        pages = []
+        for i, p in enumerate(d["pages"][:2]):
+            p.pop("url", None)
+            if i:
+                p.pop("thumb", None)
+            pages.append({k: v for k, v in p.items() if v})
+        d["pages"] = pages
         return {k: v for k, v in d.items() if v not in (None, "", [], False)}
 
     @classmethod

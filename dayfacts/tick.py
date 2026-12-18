@@ -139,16 +139,19 @@ class Runner:
                     self.bot.refresh_preview(post)
         return post
 
-    def backfill(self, budget: int | None = None) -> list[str]:
-        budget = int(self.cfg.get("wikipedia.backfill_per_run", 6)) if budget is None else budget
+    def backfill(self, budget: int | None = None, max_seconds: float = 180) -> list[str]:
+        """Download a few more calendar days (upcoming first). Wikipedia rate-limits busy
+        clients, so the run takes only a handful of days and stops after max_seconds."""
+        budget = int(self.cfg.get("wikipedia.backfill_per_run", 3)) if budget is None else budget
         if budget <= 0:
             return []
         keys = all_day_keys()
         start = keys.index(day_key(self.today))
         ordered = keys[start:] + keys[:start]  # upcoming days first
         fetched: list[str] = []
+        started = time.monotonic()
         for key in ordered:
-            if len(fetched) >= budget:
+            if len(fetched) >= budget or time.monotonic() - started > max_seconds:
                 break
             if self.pipeline.wiki.cache_path(key).exists():
                 continue
@@ -158,7 +161,6 @@ class Runner:
             except Exception as exc:  # network trouble: try again next run
                 log.warning("backfill %s failed: %s", key, exc)
                 break
-            time.sleep(1)
         return fetched
 
     def build_site(self, out: Path) -> None:

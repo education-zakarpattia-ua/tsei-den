@@ -221,3 +221,22 @@ def test_whatsapp_manual_sends_text_to_admin(cfg, monkeypatch, tmp_path):
     deliver(post, cfg, Clients(telegram=tg), kyiv(2026, 12, 18, 8, 0), None, None)
     texts = [c[2] for c in tg.calls if c[0] == "send_message"]
     assert "*Жирний* текст" in texts and post.delivery["whatsapp"]["ref"] == "manual"
+
+
+def test_site_url_is_derived_from_repository(cfg, monkeypatch):
+    cfg.data["site"]["url"] = "https://example.github.io/dayfacts"
+    monkeypatch.setenv("GITHUB_REPOSITORY", "SomeOwner/tsei-den")
+    assert cfg.site_url == "https://someowner.github.io/tsei-den"
+    cfg.data["site"]["cname"] = "den.example.com"
+    assert cfg.site_url == "https://den.example.com"
+    cfg.data["site"]["url"] = "https://my.site/"
+    assert cfg.site_url == "https://my.site"
+
+
+def test_channel_link_is_normalized(monkeypatch):
+    from dayfacts.publish import telegram_channel
+
+    for raw, expected in [("https://t.me/tsei_den", "@tsei_den"), ("tsei_den", "@tsei_den"),
+                          ("@tsei_den", "@tsei_den"), ("-1001234567890", "-1001234567890")]:
+        monkeypatch.setenv("TELEGRAM_CHANNEL_ID", raw)
+        assert telegram_channel() == expected

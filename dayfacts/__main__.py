@@ -45,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--out", default=None)
+    parser.add_argument("--max-minutes", type=float, default=25.0, help="time budget for fetch --all")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
@@ -87,6 +88,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "card":
             out = Path(args.out or f"{d.isoformat()}.png")
             path = runner.card_for(post, out.parent if out.suffix else out)
+            if out.suffix and path != out:
+                path = path.replace(out)
             print(path)
             return 0
         html = to_telegram_html(post.body)
@@ -108,12 +111,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "fetch":
+        import time
+
         keys = all_day_keys() if args.all else (args.args or [f"{today.month:02d}-{today.day:02d}"])
+        started = time.monotonic()
+        done = 0
         for key in keys:
             if args.all and runner.pipeline.wiki.cache_path(key).exists() and not args.force:
                 continue
+            if time.monotonic() - started > args.max_minutes * 60:
+                print(f"Час вийшов: завантажено {done}. Решту докачають наступні запуски.")
+                break
             try:
                 facts = runner.pipeline.wiki.fetch(key, now)
+                done += 1
                 print(key, len(facts), "facts")
             except Exception as exc:
                 print(key, "ERROR", exc)

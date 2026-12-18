@@ -41,6 +41,19 @@ class Clients:
         return cls(telegram=tg, viber=vb, whatsapp=wa)
 
 
+def telegram_channel() -> str | None:
+    """TELEGRAM_CHANNEL_ID: '@name', '-100…' or a pasted link 'https://t.me/name'."""
+    value = env("TELEGRAM_CHANNEL_ID")
+    if not value:
+        return None
+    for prefix in ("https://t.me/", "http://t.me/", "t.me/"):
+        if value.startswith(prefix):
+            return "@" + value[len(prefix):].strip("/")
+    if not value.startswith(("@", "-")) and not value.isdigit():
+        return "@" + value
+    return value
+
+
 def enabled_channels(cfg: Config) -> list[str]:
     return [name for name in ("telegram", "viber", "whatsapp") if cfg.get(f"channels.{name}.enabled", False)]
 
@@ -59,7 +72,7 @@ def day_link(cfg: Config, post: Post) -> str:
 
 def _send_telegram(post: Post, cfg: Config, clients: Clients, image: Path | None, image_url: str | None) -> str:
     tg = clients.telegram
-    channel = env("TELEGRAM_CHANNEL_ID")
+    channel = telegram_channel()
     if not tg or not channel:
         raise TelegramError("немає TELEGRAM_BOT_TOKEN або TELEGRAM_CHANNEL_ID")
     text = to_telegram_html(post.body)
@@ -117,7 +130,7 @@ def _send_whatsapp(post: Post, cfg: Config, clients: Clients, image: Path | None
 def configured(channel: str, cfg: Config, clients: Clients) -> bool:
     """Credentials present? A channel without them is skipped (not counted as a failure)."""
     if channel == "telegram":
-        return bool(clients.telegram and env("TELEGRAM_CHANNEL_ID"))
+        return bool(clients.telegram and telegram_channel())
     if channel == "viber":
         return clients.viber is not None
     if cfg.get("channels.whatsapp.mode", "manual") == "gateway":

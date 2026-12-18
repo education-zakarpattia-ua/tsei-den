@@ -61,6 +61,12 @@ class FakeTelegram:
         return [c[0] for c in self.calls]
 
 
+@pytest.fixture(autouse=True)
+def no_wiki_pacing(monkeypatch):
+    from dayfacts.sources.wikipedia import WikipediaSource
+    monkeypatch.setattr(WikipediaSource, "MIN_INTERVAL", 0.0)
+
+
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     """A throw-away project folder: real config/calendar/templates, fixture Wikipedia cache."""

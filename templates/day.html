@@ -38,7 +38,7 @@
   </ul>
   {% else %}<p class="muted">Офіційних свят цього дня немає — зате є цікаві події нижче.</p>{% endif %}
   {% if day.wiki_holidays_other %}
-  <details><summary>Свята в інших країнах ({{ day.wiki_holidays_other|length }})</summary>
+  <details><summary>Інші країни та церковні пам'яті ({{ day.wiki_holidays_other|length }})</summary>
     <ul class="plain">{% for h in day.wiki_holidays_other %}<li>{{ h.text }}</li>{% endfor %}</ul>
   </details>
   {% endif %}
