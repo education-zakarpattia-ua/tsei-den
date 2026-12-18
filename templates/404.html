@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Сторінку не знайдено | {{ site.name }}{% endblock %}
+{% block main %}
+<header class="hero"><h1>Ой, такого дня немає</h1><p class="sub">Можливо, посилання застаріло.</p></header>
+<p><a class="btn" href="{{ site_url }}/">Що сьогодні?</a> <a class="btn ghost" href="{{ site_url }}/calendar/">Календар</a></p>
+{% endblock %}

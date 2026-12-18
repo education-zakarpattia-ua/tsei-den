@@ -1,0 +1,9 @@
+_site/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.png
+!assets/**/*.png
+!static/**/*.png

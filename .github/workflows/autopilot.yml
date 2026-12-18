@@ -1,0 +1,103 @@
+# Автопілот «Цей день»: кожні 30 хвилин читає ваші команди в Telegram,
+# готує чернетки наперед, публікує пост у призначений час і оновлює сайт.
+name: Автопілот
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"          # кожні 30 хвилин (час UTC; київський час рахує сама програма)
+  push:                             # ви відредагували пост чи налаштування на GitHub — оновити сайт
+    branches: [main]
+    paths: ["content/**", "config.yml", "data/calendar.yml", "templates/**", "static/**", "prompts/**", "dayfacts/**"]
+  workflow_dispatch:                # ручний запуск: Actions → Автопілот → Run workflow
+    inputs:
+      command:
+        description: "Що зробити"
+        type: choice
+        default: tick
+        options:
+          - tick          # звичайний цикл
+          - plan          # підготувати чернетки на тиждень зараз
+          - publish       # опублікувати сьогоднішній пост негайно
+          - build         # лише перебудувати сайт
+          - fetch-all     # завантажити дані Вікіпедії для всіх 366 днів (~15 хв)
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dayfacts
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      deploy: ${{ steps.run.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Run
+        id: run
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          TELEGRAM_ADMIN_ID: ${{ secrets.TELEGRAM_ADMIN_ID }}
+          VIBER_AUTH_TOKEN: ${{ secrets.VIBER_AUTH_TOKEN }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_CHANNEL_ID: ${{ secrets.WHATSAPP_CHANNEL_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          COMMAND: ${{ inputs.command || 'tick' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          case "$COMMAND" in
+            plan)      python -m dayfacts plan && python -m dayfacts build ;;
+            publish)   python -m dayfacts publish --force && python -m dayfacts build ;;
+            build)     python -m dayfacts build ;;
+            fetch-all) python -m dayfacts fetch --all && python -m dayfacts build ;;
+            *)
+              if [ "$EVENT" = "push" ]; then python -m dayfacts tick --force
+              else python -m dayfacts tick
+              fi ;;
+          esac
+
+      - name: Save changes to the repository
+        run: |
+          git config user.name "dayfacts-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A content data
+          if git diff --cached --quiet; then echo "Нічого не змінилося"; exit 0; fi
+          git commit -q -m "Автопілот: $(TZ=Europe/Kyiv date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3 4; do
+            git push -q && exit 0
+            git pull -q --rebase --autostash || true
+            sleep $((i * 5))
+          done
+          echo "::error::Не вдалося зберегти зміни (git push)"; exit 1
+
+      - name: Upload site
+        if: steps.run.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: run
+    if: needs.run.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

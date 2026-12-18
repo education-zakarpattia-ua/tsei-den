@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{% if is_home %}{{ site.name }}: {{ day.title }} — що сьогодні за свято і що сталося цього дня{% else %}{{ day.title }} — свята, події, хто народився | {{ site.name }}{% endif %}{% endblock %}
+{% block description %}{{ day.description }}{% endblock %}
+{% block og_type %}{% if day.post %}article{% else %}website{% endif %}{% endblock %}
+{% block og_title %}{{ day.title }} — цей день в історії{% endblock %}
+{% block og_image %}{{ day.og_image }}{% endblock %}
+{% block head %}
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "name": day.title ~ " — цей день в історії", "description": day.description, "url": canonical, "inLanguage": "uk"}|tojson }}</script>
+{% endblock %}
+{% block main %}
+<nav class="daynav" aria-label="Інші дні">
+  <a href="{{ site_url }}/{{ day.prev_key }}/" rel="prev">← {{ day.prev_key.split('-')[1]|int }} {{ months_gen[day.prev_key.split('-')[0]|int - 1] }}</a>
+  <a href="{{ site_url }}/{{ day.next_key }}/" rel="next">{{ day.next_key.split('-')[1]|int }} {{ months_gen[day.next_key.split('-')[0]|int - 1] }} →</a>
+</nav>
+
+<header class="hero">
+  <h1><span class="num">{{ day.d.day }}</span> <span class="mon">{{ months_gen[day.d.month - 1] }}</span></h1>
+  <p class="sub">{% if is_home %}Сьогодні, {{ day.d|weekday }}{% else %}У {{ day.d.year }} році — {{ day.d|weekday }}{% endif %} · цей день в історії</p>
+</header>
+
+{% if day.post %}
+<article class="card post">
+  <p class="label">{% if day.post.date == now.date() %}Пост дня{% else %}Пост {{ day.post.date.year }} року{% endif %}</p>
+  {{ day.post_html|safe }}
+</article>
+{% endif %}
+
+<section aria-labelledby="h-hol">
+  <h2 id="h-hol">Свята і пам'ятні дні</h2>
+  {% if day.observances or day.wiki_holidays_ua or day.wiki_holidays_world %}
+  <ul class="hol">
+    {% for o in day.observances %}<li><span class="em" aria-hidden="true">{{ o.emoji }}</span><span><b>{{ o.title }}</b> <small>{{ o.type_label }}</small>{% if o.note %}<span class="note">{{ o.note }}</span>{% endif %}</span></li>
+    {% endfor %}
+    {% for h in day.wiki_holidays_ua %}<li><span class="em" aria-hidden="true">🇺🇦</span><span>{{ h.text }}</span></li>
+    {% endfor %}
+    {% for h in day.wiki_holidays_world %}<li><span class="em" aria-hidden="true">🌍</span><span>{{ h.text }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Офіційних свят цього дня немає — зате є цікаві події нижче.</p>{% endif %}
+  {% if day.wiki_holidays_other %}
+  <details><summary>Свята в інших країнах ({{ day.wiki_holidays_other|length }})</summary>
+    <ul class="plain">{% for h in day.wiki_holidays_other %}<li>{{ h.text }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>
+
+{% macro facts(rows, visible) %}
+<ul class="facts">
+{% for e in rows[:visible] %}<li{% if e.round %} class="round"{% endif %}><b class="y">{{ e.year_label }}</b><span>{{ e.text }}{% if e.round %} <em class="badge">{{ e.ago_label }}</em>{% endif %}{% if e.url %} <a class="wiki" href="{{ e.url }}" rel="noopener" aria-label="Стаття у Вікіпедії">↗</a>{% endif %}</span></li>
+{% endfor %}
+</ul>
+{% if rows|length > visible %}
+<details><summary>Показати ще {{ rows|length - visible }}</summary>
+<ul class="facts">
+{% for e in rows[visible:] %}<li{% if e.round %} class="round"{% endif %}><b class="y">{{ e.year_label }}</b><span>{{ e.text }}{% if e.round %} <em class="badge">{{ e.ago_label }}</em>{% endif %}{% if e.url %} <a class="wiki" href="{{ e.url }}" rel="noopener" aria-label="Стаття у Вікіпедії">↗</a>{% endif %}</span></li>
+{% endfor %}
+</ul>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% if day.events %}<section aria-labelledby="h-ev"><h2 id="h-ev">Події</h2>{{ facts(day.events, 25) }}</section>{% endif %}
+{% if day.births %}<section aria-labelledby="h-b"><h2 id="h-b">Народилися</h2>{{ facts(day.births, 20) }}</section>{% endif %}
+{% if day.deaths %}<section aria-labelledby="h-d"><h2 id="h-d">Померли</h2>{{ facts(day.deaths, 0) }}</section>{% endif %}
+{% if not day.events and not day.births %}<p class="muted">Добірка подій для цього дня ще завантажується — загляньте трохи згодом.</p>{% endif %}
+
+{% if is_home and recent %}
+<section aria-labelledby="h-r">
+  <h2 id="h-r">Попередні дні</h2>
+  <ul class="recent">
+  {% for r in recent %}<li><a href="{{ site_url }}/{{ r.key }}/"><b>{{ r.post.date|human_day }}</b> {{ r.teaser }}</a></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Календар: усі дні року — свята та події | {{ site.name }}{% endblock %}
+{% block description %}Календар свят, пам'ятних дат і подій на кожен день року: від 1 січня до 31 грудня.{% endblock %}
+{% block og_title %}Календар {{ site.name }}{% endblock %}
+{% block main %}
+<header class="hero"><h1>Календар</h1><p class="sub">Оберіть день, щоб побачити свята, події та видатних людей</p></header>
+<div class="months">
+{% for m in months %}
+  <section class="month">
+    <h2>{{ m.name|capitalize }}</h2>
+    <div class="days">
+    {% for d in m.days %}<a href="{{ site_url }}/{{ d.key }}/" class="{{ 'today' if d.today }}{{ ' empty' if not d.has }}">{{ d.day }}</a>{% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

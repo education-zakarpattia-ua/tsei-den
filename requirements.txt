@@ -1,0 +1,8 @@
+requests>=2.31
+PyYAML>=6.0
+Jinja2>=3.1
+Pillow>=10.3
+mwparserfromhell>=0.6.6
+tzdata>=2024.1
+# Необов'язково: тексти від Claude (потрібен секрет ANTHROPIC_API_KEY)
+anthropic>=2.23
