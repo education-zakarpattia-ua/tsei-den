@@ -109,9 +109,15 @@ class Runner:
 
     def publish_due(self, force: bool = False) -> Post | None:
         post = self.store.get(self.today)
-        if not post or post.status in ("published", "skipped") or post.meta.get("failed"):
-            return None
         forced = force or self.state.get("force_publish") == self.today.isoformat()
+        if post and forced and post.status != "published":
+            post.meta.pop("failed", None)  # /publish: give the failed channels a fresh start
+            for state in post.delivery.values():
+                if not state.get("ok"):
+                    state["attempts"] = 0
+        if not post or post.status in ("published", "skipped") or post.meta.get("failed"):
+            self.state.pop("force_publish", None)
+            return None
         if not forced:
             if not self._time_reached(str(self.cfg.get("schedule.publish_time", "08:00"))):
                 return None

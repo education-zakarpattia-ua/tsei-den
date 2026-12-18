@@ -1,7 +1,5 @@
 from datetime import date
-from pathlib import Path
 
-import pytest
 
 from dayfacts.bot import entities_to_markdown
 from dayfacts.posts import Post, PostStore
@@ -240,3 +238,20 @@ def test_channel_link_is_normalized(monkeypatch):
                           ("@tsei_den", "@tsei_den"), ("-1001234567890", "-1001234567890")]:
         monkeypatch.setenv("TELEGRAM_CHANNEL_ID", raw)
         assert telegram_channel() == expected
+
+
+def test_publish_command_retries_after_failure(cfg, monkeypatch, offline):
+    tg = FakeTelegram(fail=True)
+    r = runner(cfg, monkeypatch, kyiv(2026, 12, 18, 8, 7), tg=tg)
+    r.plan()
+    for minute in (7, 37):
+        r.now = kyiv(2026, 12, 18, 8, minute)
+        r.publish_due()
+    post = r.store.get(date(2026, 12, 18))
+    post.delivery["telegram"]["attempts"] = 4
+    post.meta["failed"] = True
+    r.store.save(post)
+    tg.fail = False
+    r.state["force_publish"] = "2026-12-18"  # what /publish does
+    published = r.publish_due()
+    assert published and published.status == "published"

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .calendar import load_calendar
 from .config import env, load_config
-from .dates import all_day_keys, get_tz, human_day, parse_date_arg
+from .dates import all_day_keys, get_tz, parse_date_arg
 from .formatting import to_telegram_html, utf16_len, visible_text
 from .tick import Runner, write_github_output
 

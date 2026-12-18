@@ -323,7 +323,11 @@ class AdminBot:
         try:
             updates = self.tg.get_updates()
         except TelegramError as exc:
-            log.warning("getUpdates failed: %s", exc)
+            if exc.code == 409:
+                log.warning("Telegram: у бота ввімкнено webhook, тому команди не читаються. "
+                            "Вимкніть його: https://api.telegram.org/bot<TOKEN>/deleteWebhook")
+            else:
+                log.warning("getUpdates failed: %s", exc)
             return
         if not updates:
             return

@@ -59,6 +59,8 @@ class Pipeline:
     def make_post(self, d: date, now: datetime, avoid_ids: set[str] | None = None, previous: Post | None = None) -> Post:
         draft = self.draft(d, now, avoid_ids=avoid_ids)
         meta = dict(previous.meta) if previous else {}
+        for stale in ("failed", "delivery", "published_at", "site_only"):
+            meta.pop(stale, None)
         meta.update({
             "title": draft.title,
             "teaser": draft.teaser,
