@@ -46,13 +46,13 @@
 
 {% macro facts(rows, visible) %}
 <ul class="facts">
-{% for e in rows[:visible] %}<li{% if e.round %} class="round"{% endif %}><b class="y">{{ e.year_label }}</b><span>{{ e.text }}{% if e.round %} <em class="badge">{{ e.ago_label }}</em>{% endif %}{% if e.url %} <a class="wiki" href="{{ e.url }}" rel="noopener" aria-label="Стаття у Вікіпедії">↗</a>{% endif %}</span></li>
+{% for e in rows[:visible] %}<li{% if e.round %} class="round"{% endif %}>{% if e.url %}<a class="row" href="{{ e.url }}" rel="noopener" title="Читати у Вікіпедії">{% else %}<div class="row">{% endif %}<b class="y">{{ e.year_label }}</b><span>{{ e.text }}{% if e.round %} <em class="badge">{{ e.ago_label }}</em>{% endif %}{% if e.url %} <span class="wiki" aria-hidden="true">↗</span>{% endif %}</span>{% if e.url %}</a>{% else %}</div>{% endif %}</li>
 {% endfor %}
 </ul>
 {% if rows|length > visible %}
 <details><summary>Показати ще {{ rows|length - visible }}</summary>
 <ul class="facts">
-{% for e in rows[visible:] %}<li{% if e.round %} class="round"{% endif %}><b class="y">{{ e.year_label }}</b><span>{{ e.text }}{% if e.round %} <em class="badge">{{ e.ago_label }}</em>{% endif %}{% if e.url %} <a class="wiki" href="{{ e.url }}" rel="noopener" aria-label="Стаття у Вікіпедії">↗</a>{% endif %}</span></li>
+{% for e in rows[visible:] %}<li{% if e.round %} class="round"{% endif %}>{% if e.url %}<a class="row" href="{{ e.url }}" rel="noopener" title="Читати у Вікіпедії">{% else %}<div class="row">{% endif %}<b class="y">{{ e.year_label }}</b><span>{{ e.text }}{% if e.round %} <em class="badge">{{ e.ago_label }}</em>{% endif %}{% if e.url %} <span class="wiki" aria-hidden="true">↗</span>{% endif %}</span>{% if e.url %}</a>{% else %}</div>{% endif %}</li>
 {% endfor %}
 </ul>
 </details>
