@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      deploy: ${{ steps.run.outputs.deploy }}
+      deploy: ${{ steps.pages.outputs.enabled }}
     steps:
       - uses: actions/checkout@v7
 
@@ -85,8 +85,21 @@ jobs:
           done
           echo "::error::Не вдалося зберегти зміни (git push)"; exit 1
 
-      - name: Upload site
+      - name: Is GitHub Pages turned on?
+        id: pages
         if: steps.run.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null | grep -q workflow; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Сайт поки не публікується: увімкніть Settings → Pages → Source: GitHub Actions"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload site
+        if: steps.pages.outputs.enabled == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site

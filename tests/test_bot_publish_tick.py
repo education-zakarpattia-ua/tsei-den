@@ -255,3 +255,27 @@ def test_publish_command_retries_after_failure(cfg, monkeypatch, offline):
     r.state["force_publish"] = "2026-12-18"  # what /publish does
     published = r.publish_due()
     assert published and published.status == "published"
+
+
+def test_drafts_made_before_bot_setup_get_previews(cfg, monkeypatch, offline):
+    # first runs: no bot configured yet
+    Runner(cfg, now=kyiv(2026, 12, 17, 13, 0), clients=Clients()).tick()
+    drafts = PostStore(cfg.posts_dir).all()
+    assert drafts and not any(p.meta.get("preview") for p in drafts)
+    # the admin adds the secrets: the next run sends what they have not seen, once
+    tg = FakeTelegram()
+    runner(cfg, monkeypatch, kyiv(2026, 12, 17, 13, 30), tg=tg).tick()
+    previews = [c for c in tg.calls if c[0] == "send_message" and "Чернетка на" in c[2]]
+    assert len(previews) == len([p for p in drafts if p.status == "draft"])
+    tg2 = FakeTelegram()
+    runner(cfg, monkeypatch, kyiv(2026, 12, 17, 14, 0), tg=tg2).tick()
+    assert not [c for c in tg2.calls if c[0] == "send_message" and "Чернетка на" in c[2]]
+
+
+def test_preview_retry_when_admin_has_not_started_bot(cfg, monkeypatch, offline):
+    tg = FakeTelegram(fail=True)  # Telegram refuses: the admin never pressed /start
+    runner(cfg, monkeypatch, kyiv(2026, 12, 17, 13, 0), tg=tg).tick()
+    assert not any(p.meta.get("preview") for p in PostStore(cfg.posts_dir).all())
+    tg2 = FakeTelegram()
+    runner(cfg, monkeypatch, kyiv(2026, 12, 17, 13, 30), tg=tg2).tick()
+    assert all(p.meta.get("preview") for p in PostStore(cfg.posts_dir).all() if p.status == "draft")

@@ -119,30 +119,37 @@ class AdminBot:
             body = html.escape(visible_text(body)[: MESSAGE_LIMIT - 400]) + "…"
         return f"{header}\n\n{body}"
 
-    def send_preview(self, post: Post, chat_id: int) -> None:
+    def send_preview(self, post: Post, chat_id: int) -> bool:
         try:
             msg = self.tg.send_message(chat_id, self.preview_text(post), buttons=self._buttons(post), no_preview=True, silent=True)
         except TelegramError as exc:
             log.warning("preview failed: %s", exc)
-            return
+            return False
         post.meta.setdefault("preview", {})[str(chat_id)] = msg["message_id"]
         self.store.save(post)
+        return True
 
     def refresh_preview(self, post: Post) -> None:
         for chat_id, message_id in (post.meta.get("preview") or {}).items():
             self.tg.edit_text(int(chat_id), int(message_id), self.preview_text(post), self._buttons(post))
 
     def notify_new_drafts(self, posts: list[Post]) -> None:
+        """Send previews to every admin who has not seen these posts yet."""
         if not self.cfg.get("approval.notify_admin", True) or not posts:
             return
         for admin in self.admins:
+            sent: list[Post] = []
             for post in posts:
-                self.send_preview(post, admin)
-            if len(posts) > 1:
-                drafts = [p for p in posts if p.status == "draft"]
-                span = f"{short_date(posts[0].date)}–{short_date(posts[-1].date)}"
+                if str(admin) in (post.meta.get("preview") or {}):
+                    continue
+                if not self.send_preview(post, admin):
+                    break  # e.g. the admin has not pressed /start in the bot yet: retry next run
+                sent.append(post)
+            if len(sent) > 1:
+                drafts = [p for p in sent if p.status == "draft"]
+                span = f"{short_date(sent[0].date)}–{short_date(sent[-1].date)}"
                 buttons = keyboard([[("✅ Затвердити всі", "apall"), ("📋 План", "plan")]]) if drafts else None
-                self.say(admin, f"Готово {len(posts)} чернеток на {span}. Перегляньте вище й затвердьте одним натиском:", buttons)
+                self.say(admin, f"Готово {len(sent)} чернеток на {span}. Перегляньте вище й затвердьте одним натиском:", buttons)
 
     def say(self, chat_id: int, text: str, buttons: dict | None = None, silent: bool = True) -> None:
         try:

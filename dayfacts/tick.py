@@ -183,6 +183,17 @@ class Runner:
         except ValueError:
             return True
 
+    def awaiting_preview(self) -> list[Post]:
+        """Upcoming posts some admin has not seen yet: new drafts, or ones prepared before the bot was set up."""
+        if not self.bot or not self.bot.admins:
+            return []
+        horizon = self.today + timedelta(days=int(self.cfg.get("schedule.plan_days_ahead", 7)) + 1)
+        admins = {str(a) for a in self.bot.admins}
+        return [
+            p for p in self.store.between(self.today, horizon)
+            if p.status in ("draft", "approved") and not admins <= set((p.meta.get("preview") or {}).keys())
+        ]
+
     # ── the whole run ───────────────────────────────────────────────────
     def tick(self, site_out: Path | None = None, force_site: bool = False) -> TickResult:
         result = TickResult()
@@ -191,8 +202,8 @@ class Runner:
             result.changed |= self.bot.changed
         created = self.plan()
         result.created = [p.date for p in created]
-        if created and self.bot:
-            self.bot.notify_new_drafts(created)
+        if self.bot:
+            self.bot.notify_new_drafts(self.awaiting_preview())
         post = self.publish_due()
         if post and post.status == "published":
             result.published.append(post.date)
