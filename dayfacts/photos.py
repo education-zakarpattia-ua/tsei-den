@@ -10,7 +10,7 @@ import logging
 import re
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from PIL import Image
 
@@ -39,7 +39,8 @@ def file_page(image: str, lang: str = "uk") -> str:
 
 
 _NOT_A_PHOTO = re.compile(
-    r"\.svg$|flag|прапор|coat[_ ]of[_ ]arms|герб|emblem|емблем|logo|логотип|\bmap\b|_map|карта|locator|location|seal[_ ]of|icon",
+    r"\.svg|flag|drapeau|bandera|bandiera|flagge|banner|прапор|стяг|coat[_ ]of[_ ]arms|wappen|blason|escudo|stemma|"
+    r"герб|herb[_ .]|emblem|емблем|logo|логотип|\bmap\b|_map|map_|карта|karte|locator|location|seal[_ ]of|icon|symbol",
     re.IGNORECASE,
 )
 
@@ -48,7 +49,7 @@ def usable(page) -> bool:
     """A real picture: not a flag, coat of arms, emblem, logo, map or vector icon."""
     if not page or not page.thumb:
         return False
-    name = page.image or page.thumb.rsplit("/", 1)[-1]
+    name = unquote(page.image or page.thumb.split("?")[0].rsplit("/", 1)[-1])
     return not _NOT_A_PHOTO.search(name)
 
 

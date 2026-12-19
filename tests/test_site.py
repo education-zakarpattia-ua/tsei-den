@@ -80,3 +80,15 @@ def test_thumbnail_sizes_snap_to_wikimedia_steps():
     assert "/960px-X.jpg" in sized(url, 1000) or "/1280px-X.jpg" in sized(url, 1000)
     original = "https://upload.wikimedia.org/wikipedia/commons/5/51/Small.jpg"
     assert sized(original, 500) == original     # no thumbnails for small originals
+
+
+def test_flags_and_emblems_are_not_photos():
+    from dayfacts.models import Page
+    from dayfacts.photos import usable
+
+    t = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/{0}/500px-{0}"
+    for name in ("Drapeau_des_armes_de_la_ville_de_Paris.svg.png", "Royal_Banner_of_the_Crown_of_Castille.jpg",
+                 "Flag_of_Kovel.svg", "Coat_of_arms_of_Lviv.jpg", "Герб_Хуста.png", "%D0%93%D0%B5%D1%80%D0%B1_%D0%A5%D1%83%D1%81%D1%82%D0%B0.png", "Ukraine_location_map.png"):
+        assert not usable(Page("X", thumb=t.format(name))), name
+    for name in ("Taras_Shevchenko_selfportrait_oil_1840.jpg", "Hagia_Sophia_Mars_2013.jpg", "WWImontage.jpg"):
+        assert usable(Page("X", thumb=t.format(name))), name
