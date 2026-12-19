@@ -278,7 +278,11 @@ def select(
 
     pool = chosen_events + chosen_births
     world_pool = [s for s in pool if "ukraine" not in s.tags]
-    featured = max(world_pool or pool, key=lambda s: fame(s.fact) + 0.2 * s.score, default=None)
+    def has_photo(s: Scored) -> float:
+        from .photos import usable
+        return 1.5 if usable(s.fact.main_page) else 0.0
+
+    featured = max(world_pool or pool, key=lambda s: fame(s.fact) + 0.2 * s.score + has_photo(s), default=None)
 
     def shortlist(items: list[Scored], n: int) -> list[Scored]:
         by_fame = sorted((s for s in items if "ukraine" not in s.tags), key=lambda s: fame(s.fact), reverse=True)[:n]

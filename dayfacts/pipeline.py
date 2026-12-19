@@ -70,6 +70,7 @@ class Pipeline:
             "teaser": draft.teaser,
             "generator": draft.generator,
             "facts": draft.fact_ids,
+            "photo": draft.photo,
             "created": meta.get("created") or now.isoformat(timespec="seconds"),
             "updated": now.isoformat(timespec="seconds"),
         })

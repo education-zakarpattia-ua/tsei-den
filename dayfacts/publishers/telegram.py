@@ -90,7 +90,7 @@ class Telegram:
             data["parse_mode"] = "HTML"
         if isinstance(photo, Path):
             with photo.open("rb") as fh:
-                return self.call("sendPhoto", data, files={"photo": (photo.name, fh, "image/png")})
+                return self.call("sendPhoto", data, files={"photo": (photo.name, fh, "image/jpeg" if photo.suffix.lower() in (".jpg", ".jpeg") else "image/png")})
         data["photo"] = photo
         return self.call("sendPhoto", data)
 

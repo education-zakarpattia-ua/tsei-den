@@ -16,7 +16,8 @@ from .calendar import Observance, load_calendar, observances_on
 from .config import Config
 from .dates import MONTHS_GEN, MONTHS_NOM, all_day_keys, day_key, human_day, human_key, is_round, key_parts, weekday_name, years_ago, years_word
 from .formatting import to_html, to_plain
-from .images import render_card, render_default_og
+from .images import card_name, render_card, render_default_og
+from .photos import cached_photo, file_page, sized, usable
 from .models import Fact
 from .posts import Post, PostStore
 from .select import ContentFilter, Scorer, fame, merge_holidays
@@ -35,6 +36,7 @@ class DayView:
     events: dict  # {"top": [...], "ukraine": [...], "other": [...]}
     births: dict
     deaths: list[dict]
+    photos: list[dict]
     post: Post | None
     post_html: str
     description: str
@@ -80,6 +82,9 @@ def _fact_row(f: Fact, year: int) -> dict:
         "year_label": (f"{-f.year} до н. е." if f.year is not None and f.year < 0 else str(f.year) if f.year is not None else ""),
         "text": f.text,
         "url": page.url if page else "",
+        "thumb": sized(page.thumb, 640) if usable(page) else "",
+        "credit": (file_page(page.image) if page.image else page.url) if usable(page) else "",
+        "kind": f.kind,
         "round": bool(ago and is_round(ago)),
         "ago": ago,
         "ago_label": (f"{ago} {years_word(ago)} від дня народження" if f.kind == "birth" else years_ago(ago)) if ago else "",
@@ -148,14 +153,22 @@ class SiteBuilder:
             description = description[:197].rsplit(" ", 1)[0] + "…"
         og = f"{self.cfg.site_url}/og.png"
         if post and post.date in card_dates:
-            og = f"{self.cfg.site_url}/img/{post.date.isoformat()}.png"
+            og = f"{self.cfg.site_url}/img/{card_name(post.date)}"
+        events = group_rows([f for f in facts if f.kind == "event"], self.scorer, d.year, d)
+        births = group_rows([f for f in facts if f.kind == "birth"], self.scorer, d.year, d)
+        photos = []
+        photo_world = next((r for r in events["top"] + births["top"] if r["thumb"]), None)
+        photo_ua = next((r for r in events["ukraine"] + births["ukraine"] if r["thumb"]), None)
+        if photo_world:
+            photos.append({**photo_world, "label": "🌍 Найвідоміше у світі"})
+        if photo_ua:
+            photos.append({**photo_ua, "label": "🇺🇦 Найвизначніше для України"})
         keys = all_day_keys()
         i = keys.index(key)
         return DayView(
             key=key, d=d, title=human_key(key), observances=obs,
             wiki_holidays_ua=ua, wiki_holidays_world=world, wiki_holidays_other=other,
-            events=group_rows([f for f in facts if f.kind == "event"], self.scorer, d.year, d),
-            births=group_rows([f for f in facts if f.kind == "birth"], self.scorer, d.year, d),
+            events=events, births=births, photos=photos,
             deaths=rows["death"],
             post=post, post_html=post_html, description=description, og_image=og,
             prev_key=keys[i - 1], next_key=keys[(i + 1) % len(keys)],
@@ -180,8 +193,10 @@ class SiteBuilder:
         domain = urlparse(self.cfg.site_url).netloc + urlparse(self.cfg.site_url).path
         for p in posts:
             if horizon_start <= p.date <= horizon_end and p.status != "skipped":
-                render_card(p.date, p.teaser, self.cfg.fonts_dir, out / "img" / f"{p.date.isoformat()}.png",
-                            brand=str(self.cfg.get("site.name")), domain=domain.rstrip("/"))
+                thumb = (p.meta.get("photo") or {}).get("thumb")
+                render_card(p.date, p.teaser, self.cfg.fonts_dir, out / "img" / card_name(p.date),
+                            brand=str(self.cfg.get("site.name")), domain=domain.rstrip("/"),
+                            photo=cached_photo(thumb, self.cfg.root / "data" / "photos") if thumb else None)
                 card_dates.add(p.date)
         render_default_og(self.cfg.fonts_dir, out / "og.png", str(self.cfg.get("site.name")), str(self.cfg.get("site.tagline")), domain.rstrip("/"))
 

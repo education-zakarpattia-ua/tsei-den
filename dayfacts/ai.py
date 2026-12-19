@@ -14,6 +14,7 @@ from .compose import Draft, Item, capitalize, date_hashtag, holiday_line
 from .config import Config, env
 from .dates import human_day, human_full
 from .models import Fact
+from .photos import photo_of
 from .select import Selection, fame
 
 log = logging.getLogger(__name__)
@@ -190,6 +191,7 @@ def validate(data: dict, sel: Selection, cfg: Config, facts_by_id: dict[str, Fac
         hashtags=list(dict.fromkeys(hashtags + extra[:2] + [date_hashtag(sel.on)])),
         generator="ai",
         fact_ids=ids,
+        photo=photo_of(lead_fact) or next((photo_of(facts_by_id[i]) for i in ids if photo_of(facts_by_id.get(i))), None),
     )
 
 

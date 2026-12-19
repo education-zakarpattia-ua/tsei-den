@@ -17,10 +17,10 @@ def test_site_build(cfg, offline, tmp_path):
     day = (out / "12-18" / "index.html").read_text(encoding="utf-8")
     assert "Пост дня" in home and "Міжнародний день мігрантів" in home
     assert '<link rel="canonical" href="https://test.example/df/12-18/">' in day
-    assert "https://test.example/df/img/2026-12-18.png" in day  # og:image = the post card
+    assert "https://test.example/df/img/2026-12-18.jpg" in day  # og:image = the post card
     assert "Пауль Клеє" in day and "Інші країни та церковні пам" in day
-    assert (out / "img" / "2026-12-18.png").stat().st_size > 5000
-    assert (out / "img" / "2026-12-19.png").exists()  # upcoming drafts get public pictures too
+    assert (out / "img" / "2026-12-18.jpg").stat().st_size > 5000
+    assert (out / "img" / "2026-12-19.jpg").exists()  # upcoming drafts get public pictures too
     for name in ("feed.xml", "sitemap.xml"):
         xml.dom.minidom.parseString((out / name).read_bytes())  # well-formed
     assert "https://test.example/df/12-18/" in (out / "sitemap.xml").read_text(encoding="utf-8")
@@ -34,3 +34,38 @@ def test_site_not_rebuilt_without_changes(cfg, offline, tmp_path):
     assert not again.site_built
     next_day = Runner(cfg, now=kyiv(2026, 12, 19, 0, 7), clients=Clients()).tick(site_out=out)
     assert next_day.site_built  # a new day has started
+
+
+def test_photo_of_the_day(cfg, offline, tmp_path, monkeypatch):
+    import json
+    from PIL import Image
+    from dayfacts import photos
+
+    # give two facts of the fixture day a free Wikimedia picture
+    path = cfg.wiki_dir / "12-18.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for f in data["facts"]:
+        if f.get("year") in (1958, 1879):
+            f["pages"][0].update(thumb="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/800px-X.jpg",
+                                 image="X.jpg", xlen=2900)
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    downloads = []
+
+    def fake_download(url, cache_dir, session=None):
+        downloads.append(url)
+        p = tmp_path / "photo.jpg"
+        Image.new("RGB", (800, 600), (200, 100, 50)).save(p)
+        return p
+
+    monkeypatch.setattr(photos, "cached_photo", fake_download)
+    monkeypatch.setattr("dayfacts.tick.cached_photo", fake_download)
+    monkeypatch.setattr("dayfacts.site.cached_photo", fake_download)
+    out = tmp_path / "_site"
+    r = Runner(cfg, now=kyiv(2026, 12, 18, 9, 0), clients=Clients())
+    r.tick(site_out=out)
+    post = r.store.get(date(2026, 12, 18))
+    assert post.meta["photo"]["credit"].endswith("%D0%A4%D0%B0%D0%B9%D0%BB:X.jpg")  # «Файл:X.jpg»
+    assert "📷 [Фото: Вікісховище](" in post.body
+    assert downloads  # the card was built with the photo
+    day = (out / "12-18" / "index.html").read_text(encoding="utf-8")
+    assert 'class="photos"' in day and "640px-X.jpg" in day and "Фото: Вікісховище" in day

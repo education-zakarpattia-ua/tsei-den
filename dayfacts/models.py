@@ -14,7 +14,8 @@ class Page:
     url: str = ""
     desc: str = ""
     thumb: str = ""
-    xlen: int = 0  # length of the article summary — a rough popularity signal
+    xlen: int = 0
+    image: str = ""  # free image file name on Wikimedia (for the credit link)  # length of the article summary — a rough popularity signal
 
     @staticmethod
     def article_url(title: str, lang: str = "uk") -> str:
@@ -29,6 +30,7 @@ class Page:
             desc=d.get("desc", ""),
             thumb=d.get("thumb", ""),
             xlen=int(d.get("xlen", 0) or 0),
+            image=d.get("image", ""),
         )
 
 
@@ -63,6 +65,7 @@ class Fact:
             p.pop("url", None)
             if i:
                 p.pop("thumb", None)
+                p.pop("image", None)
             pages.append({k: v for k, v in p.items() if v})
         d["pages"] = pages
         return {k: v for k, v in d.items() if v not in (None, "", [], False)}

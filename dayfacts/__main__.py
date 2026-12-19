@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
             post = runner.pipeline.make_post(d, now, avoid_ids=avoid, previous=post)
             runner.store.save(post)
         if args.command == "card":
-            out = Path(args.out or f"{d.isoformat()}.png")
+            out = Path(args.out or f"{d.isoformat()}.jpg")
             path = runner.card_for(post, out.parent if out.suffix else out)
             if out.suffix and path != out:
                 path = path.replace(out)

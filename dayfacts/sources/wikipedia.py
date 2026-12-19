@@ -468,7 +468,7 @@ class WikipediaSource:
                     {
                         "action": "query", "format": "json", "formatversion": "2", "redirects": "1",
                         "prop": "info|description|pageimages", "inprop": "url",
-                        "piprop": "thumbnail", "pithumbsize": "400", "titles": "|".join(chunk),
+                        "piprop": "thumbnail|name", "pithumbsize": "800", "pilicense": "free", "titles": "|".join(chunk),
                     },
                 )
             except (WikiError, requests.RequestException, ValueError) as exc:
@@ -493,6 +493,7 @@ class WikipediaSource:
             page.url = p.get("fullurl") or page.url
             page.desc = page.desc or (p.get("description") or "")
             page.thumb = page.thumb or ((p.get("thumbnail") or {}).get("source") or "")
+            page.image = page.image or (p.get("pageimage") or "")
             size = int(p.get("length") or 0)
             # article size in bytes -> comparable 0..~3000 scale (log), kept in xlen
             page.xlen = max(page.xlen, int(300 * math.log2(1 + size / 1000))) if size else page.xlen

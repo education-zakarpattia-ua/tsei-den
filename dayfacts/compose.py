@@ -8,6 +8,7 @@ from datetime import date
 from .calendar import Observance
 from .dates import MONTHS_GEN, human_day, is_round, weekday_name, years_ago, years_word
 from .models import Fact
+from .photos import photo_of
 from .select import Scored, Selection
 
 
@@ -35,6 +36,7 @@ class Draft:
     hashtags: list[str] = field(default_factory=list)
     generator: str = "template"
     fact_ids: list[str] = field(default_factory=list)
+    photo: dict | None = None  # photo of the «fact of the day»: thumb, credit, article, url
 
 
 def holiday_line(h: Observance | Fact) -> str:
@@ -108,6 +110,7 @@ def compose_template(sel: Selection, hashtags: list[str]) -> Draft:
         hashtags=list(dict.fromkeys(hashtags + [date_hashtag(sel.on)])),
         generator="template",
         fact_ids=ids,
+        photo=photo_of(featured.fact) if featured else None,
     )
 
 
@@ -147,6 +150,8 @@ def render_markdown(d: Draft, site_url: str) -> str:
         parts.append("🕯 **Пам'ятаємо**\n" + "\n".join(_item_line(i, "death") for i in d.deaths))
     link = f"{site_url}/{d.on.month:02d}-{d.on.day:02d}/"
     footer = f"👉 [Більше про {human_day(d.on)}]({link})"
+    if d.photo:
+        footer = f"📷 [Фото: Вікісховище]({d.photo['credit']})\n" + footer
     if d.hashtags:
         footer += "\n" + " ".join(f"#{h}" for h in d.hashtags)
     parts.append(footer)

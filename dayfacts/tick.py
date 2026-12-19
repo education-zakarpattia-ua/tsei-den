@@ -20,7 +20,8 @@ from pathlib import Path
 from .bot import AdminBot
 from .config import Config
 from .dates import all_day_keys, day_key, human_day, now_in
-from .images import render_card
+from .images import card_name, render_card
+from .photos import cached_photo
 from .pipeline import Pipeline
 from .posts import Post, PostStore
 from .publish import Clients, configured, deliver, delivery_report, enabled_channels
@@ -104,8 +105,10 @@ class Runner:
         from urllib.parse import urlparse
 
         u = urlparse(self.cfg.site_url)
-        return render_card(post.date, post.teaser, self.cfg.fonts_dir, directory / f"{post.date.isoformat()}.png",
-                           brand=str(self.cfg.get("site.name")), domain=(u.netloc + u.path).rstrip("/"))
+        photo = (post.meta.get("photo") or {}).get("thumb")
+        return render_card(post.date, post.teaser, self.cfg.fonts_dir, directory / card_name(post.date),
+                           brand=str(self.cfg.get("site.name")), domain=(u.netloc + u.path).rstrip("/"),
+                           photo=cached_photo(photo, self.cfg.root / "data" / "photos") if photo else None)
 
     def publish_due(self, force: bool = False) -> Post | None:
         post = self.store.get(self.today)
@@ -136,7 +139,7 @@ class Runner:
                 return None
         with tempfile.TemporaryDirectory() as tmp:
             image = self.card_for(post, Path(tmp))
-            image_url = f"{self.cfg.site_url}/img/{post.date.isoformat()}.png"
+            image_url = f"{self.cfg.site_url}/img/{card_name(post.date)}"
             changed = deliver(post, self.cfg, self.clients, self.now, image, image_url)
         self.state.pop("force_publish", None)
         if changed:

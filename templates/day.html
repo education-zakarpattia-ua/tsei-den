@@ -25,6 +25,17 @@
 </article>
 {% endif %}
 
+{% if day.photos %}
+<section class="photos" aria-label="Фото дня">
+{% for ph in day.photos %}
+  <figure class="photo">
+    <a href="{{ ph.url }}" rel="noopener"><img src="{{ ph.thumb }}" alt="{{ ph.text }}" loading="lazy" decoding="async"></a>
+    <figcaption><span class="ph-label">{{ ph.label }}</span><b>{{ ph.year_label }}</b> — {{ ph.text }}<br><a class="ph-credit" href="{{ ph.credit }}" rel="noopener">Фото: Вікісховище</a></figcaption>
+  </figure>
+{% endfor %}
+</section>
+{% endif %}
+
 <section aria-labelledby="h-hol">
   <h2 id="h-hol">Свята і пам'ятні дні</h2>
   {% if day.observances or day.wiki_holidays_ua or day.wiki_holidays_world %}
