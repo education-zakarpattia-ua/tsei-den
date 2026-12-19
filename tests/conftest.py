@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -74,7 +75,7 @@ def project(tmp_path, monkeypatch):
         shutil.copytree(ROOT / name, tmp_path / name)
     (tmp_path / "data" / "wiki").mkdir(parents=True)
     shutil.copy(ROOT / "data" / "calendar.yml", tmp_path / "data" / "calendar.yml")
-    cfg_text = (ROOT / "config.yml").read_text(encoding="utf-8").replace("https://example.github.io/dayfacts", "https://test.example/df")
+    cfg_text = re.sub(r'(?m)^  url: ".*"', '  url: "https://test.example/df"', (ROOT / "config.yml").read_text(encoding="utf-8"), count=1)
     (tmp_path / "config.yml").write_text(cfg_text, encoding="utf-8")
     facts = parse_date_wikitext((FIXTURES / "uk_18_grudnia.wikitext").read_text(encoding="utf-8"))
     payload = {"key": "12-18", "lang": "uk", "source": "wikitext", "fetched": kyiv(2026, 12, 1, 12, 0).isoformat(),
