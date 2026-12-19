@@ -32,8 +32,8 @@ class DayView:
     wiki_holidays_ua: list[Fact]
     wiki_holidays_world: list[Fact]
     wiki_holidays_other: list[Fact]
-    events: list[dict]
-    births: list[dict]
+    events: dict  # {"top": [...], "ukraine": [...], "other": [...]}
+    births: dict
     deaths: list[dict]
     post: Post | None
     post_html: str
@@ -51,6 +51,35 @@ def _strip_footer(md: str) -> str:
     ]
     md = "\n".join(lines).strip()
     return re.sub(r"\n{3,}", "\n\n", md)
+
+
+def fame(f: Fact) -> float:
+    """How widely known a fact is, without any preference for Ukraine: the size of the
+    Wikipedia article, the editors' picks and whether the article has an illustration."""
+    page = f.main_page
+    score = 2.5 if f.selected else 0.0
+    if page:
+        score += min(page.xlen, 3000) / 600 + (0.7 if page.thumb else 0) + (0.2 if page.desc else 0)
+    return score
+
+
+TOP_N = 10
+
+
+def group_rows(facts: list[Fact], scorer: Scorer, year: int, on: date) -> dict:
+    """Most famous in the world → about Ukraine → everything else (chronological)."""
+    by_fame = sorted(facts, key=fame, reverse=True)
+    top = [f for f in by_fame if fame(f) > 0][:TOP_N]
+    used = {id(f) for f in top}
+    ukraine = [s.fact for s in sorted((scorer.score(f, on) for f in facts if id(f) not in used), key=lambda s: s.score, reverse=True)
+               if "ukraine" in s.tags][:TOP_N]
+    used |= {id(f) for f in ukraine}
+    other = sorted((f for f in facts if id(f) not in used), key=lambda f: (f.year if f.year is not None else 9999))
+    return {
+        "top": [_fact_row(f, year) for f in top],
+        "ukraine": [_fact_row(f, year) for f in ukraine],
+        "other": [_fact_row(f, year) for f in other],
+    }
 
 
 def _fact_row(f: Fact, year: int) -> dict:
@@ -135,7 +164,9 @@ class SiteBuilder:
         return DayView(
             key=key, d=d, title=human_key(key), observances=obs,
             wiki_holidays_ua=ua, wiki_holidays_world=world, wiki_holidays_other=other,
-            events=rows["event"], births=rows["birth"], deaths=rows["death"],
+            events=group_rows([f for f in facts if f.kind == "event"], self.scorer, d.year, d),
+            births=group_rows([f for f in facts if f.kind == "birth"], self.scorer, d.year, d),
+            deaths=rows["death"],
             post=post, post_html=post_html, description=description, og_image=og,
             prev_key=keys[i - 1], next_key=keys[(i + 1) % len(keys)],
         )

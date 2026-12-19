@@ -59,10 +59,16 @@
 {% endif %}
 {% endmacro %}
 
-{% if day.events %}<section aria-labelledby="h-ev"><h2 id="h-ev">Події</h2>{{ facts(day.events, 25) }}</section>{% endif %}
-{% if day.births %}<section aria-labelledby="h-b"><h2 id="h-b">Народилися</h2>{{ facts(day.births, 20) }}</section>{% endif %}
+{% macro grouped(g, top_title, other_title) %}
+{% if g.top %}<h3>{{ top_title }}</h3>{{ facts(g.top, 5) }}{% endif %}
+{% if g.ukraine %}<h3>🇺🇦 Пов'язані з Україною</h3>{{ facts(g.ukraine, 5) }}{% endif %}
+{% if g.other %}<details class="others"><summary>{{ other_title }} ({{ g.other|length }})</summary>{{ facts(g.other, 1000) }}</details>{% endif %}
+{% endmacro %}
+
+{% if day.events.top or day.events.ukraine or day.events.other %}<section aria-labelledby="h-ev"><h2 id="h-ev">Події</h2>{{ grouped(day.events, "🌍 Найвідоміші у світі", "Інші події цього дня") }}</section>{% endif %}
+{% if day.births.top or day.births.ukraine or day.births.other %}<section aria-labelledby="h-b"><h2 id="h-b">Народилися</h2>{{ grouped(day.births, "🌍 Найвідоміші у світі", "Інші, хто народився цього дня") }}</section>{% endif %}
 {% if day.deaths %}<section aria-labelledby="h-d"><h2 id="h-d">Померли</h2>{{ facts(day.deaths, 0) }}</section>{% endif %}
-{% if not day.events and not day.births %}<p class="muted">Добірка подій для цього дня ще завантажується — загляньте трохи згодом.</p>{% endif %}
+{% if not (day.events.top or day.events.other or day.births.top or day.births.other) %}<p class="muted">Добірка подій для цього дня ще завантажується — загляньте трохи згодом.</p>{% endif %}
 
 {% if is_home and recent %}
 <section aria-labelledby="h-r">

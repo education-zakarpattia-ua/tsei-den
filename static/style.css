@@ -62,3 +62,5 @@ summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}
 .days a.today{background:var(--accent);color:var(--accent-ink);font-weight:800}
 .foot{margin-top:48px;padding-bottom:40px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 @media (max-width:520px){body{font-size:16px}.facts .row{grid-template-columns:62px 1fr}.card{padding:16px}}
+h3{font-size:16px;margin:22px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.others{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
