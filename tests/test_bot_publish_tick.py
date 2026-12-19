@@ -223,6 +223,7 @@ def test_whatsapp_manual_sends_text_to_admin(cfg, monkeypatch, tmp_path):
 
 def test_site_url_is_derived_from_repository(cfg, monkeypatch):
     cfg.data["site"]["url"] = "https://example.github.io/dayfacts"
+    cfg.data["site"]["cname"] = ""
     monkeypatch.setenv("GITHUB_REPOSITORY", "SomeOwner/tsei-den")
     assert cfg.site_url == "https://someowner.github.io/tsei-den"
     cfg.data["site"]["cname"] = "den.example.com"
