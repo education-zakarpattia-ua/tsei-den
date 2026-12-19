@@ -14,7 +14,7 @@ from .compose import Draft, Item, capitalize, date_hashtag, holiday_line
 from .config import Config, env
 from .dates import human_day, human_full
 from .models import Fact
-from .select import Selection
+from .select import Selection, fame
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +56,8 @@ def build_payload(sel: Selection, cfg: Config, avoid_ids: set[str] | None = None
             "text": f.text,
             "article": page.title if page else "",
             "about": page.desc if page else "",
+            "ukraine": "ukraine" in s.tags,
+            "fame": round(fame(f), 1),
             "score": round(s.score, 1),
         })
     holidays_by_id: dict[str, Observance | Fact] = {}
@@ -71,8 +73,10 @@ def build_payload(sel: Selection, cfg: Config, avoid_ids: set[str] | None = None
         "date": human_full(sel.on),
         "limits": {
             "holidays": cfg.get("content.holidays_max", 4),
-            "events": cfg.get("content.events_max", 3),
-            "births": cfg.get("content.births_max", 2),
+            "events_world": cfg.get("content.events_world", 2),
+            "events_ukraine": cfg.get("content.events_ukraine", 2),
+            "births_world": cfg.get("content.births_world", 1),
+            "births_ukraine": cfg.get("content.births_ukraine", 1),
         },
         "holidays": holidays,
         "candidates": candidates,
@@ -88,8 +92,10 @@ def system_prompt(cfg: Config) -> str:
     values = {
         "site_name": cfg.get("site.name", "Цей день"),
         "holidays_max": cfg.get("content.holidays_max", 4),
-        "events_max": cfg.get("content.events_max", 3),
-        "births_max": cfg.get("content.births_max", 2),
+        "events_world": cfg.get("content.events_world", 2),
+        "events_ukraine": cfg.get("content.events_ukraine", 2),
+        "births_world": cfg.get("content.births_world", 1),
+        "births_ukraine": cfg.get("content.births_ukraine", 1),
     }
     for key, value in values.items():
         template = template.replace("{" + key + "}", str(value))
@@ -113,6 +119,7 @@ def validate(data: dict, sel: Selection, cfg: Config, facts_by_id: dict[str, Fac
     if not isinstance(data, dict):
         return None
     years_ago = {s.fact.id: s.years_ago for s in sel.candidates}
+    is_ua = {s.fact.id: "ukraine" in s.tags for s in sel.candidates}
     used: set[str] = set()
 
     def pick(entries, kind: str, limit: int, text_limit: int) -> list[Item]:
@@ -129,7 +136,8 @@ def validate(data: dict, sel: Selection, cfg: Config, facts_by_id: dict[str, Fac
                 continue
             used.add(fid)
             page = fact.main_page
-            items.append(Item(text=text, year=fact.year, fact_id=fid, url=page.url if page else "", years_ago=years_ago.get(fid)))
+            items.append(Item(text=text, year=fact.year, fact_id=fid, url=page.url if page else "",
+                              years_ago=years_ago.get(fid), ukraine=is_ua.get(fid, False)))
             if len(items) >= limit:
                 break
         return items
@@ -142,8 +150,12 @@ def validate(data: dict, sel: Selection, cfg: Config, facts_by_id: dict[str, Fac
     else:
         lead_fact, lead_text = None, ""
 
-    events = pick(data.get("events"), "event", int(cfg.get("content.events_max", 3)), 220)
-    births = pick(data.get("births"), "birth", int(cfg.get("content.births_max", 2)), 220)
+    n_events = int(cfg.get("content.events_world", 2)) + int(cfg.get("content.events_ukraine", 2))
+    n_births = int(cfg.get("content.births_world", 1)) + int(cfg.get("content.births_ukraine", 1))
+    events = pick(data.get("events"), "event", n_events, 220)
+    births = pick(data.get("births"), "birth", n_births, 220)
+    events = [i for i in events if not i.ukraine] + [i for i in events if i.ukraine]  # world first
+    births = [i for i in births if not i.ukraine] + [i for i in births if i.ukraine]
     if len(events) + len(births) + (1 if lead_fact else 0) < 2:
         return None
 

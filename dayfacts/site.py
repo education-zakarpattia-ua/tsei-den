@@ -19,7 +19,7 @@ from .formatting import to_html, to_plain
 from .images import render_card, render_default_og
 from .models import Fact
 from .posts import Post, PostStore
-from .select import ContentFilter, Scorer, merge_holidays
+from .select import ContentFilter, Scorer, fame, merge_holidays
 from .sources.wikipedia import WikipediaSource
 
 
@@ -51,16 +51,6 @@ def _strip_footer(md: str) -> str:
     ]
     md = "\n".join(lines).strip()
     return re.sub(r"\n{3,}", "\n\n", md)
-
-
-def fame(f: Fact) -> float:
-    """How widely known a fact is, without any preference for Ukraine: the size of the
-    Wikipedia article, the editors' picks and whether the article has an illustration."""
-    page = f.main_page
-    score = 2.5 if f.selected else 0.0
-    if page:
-        score += min(page.xlen, 3000) / 600 + (0.7 if page.thumb else 0) + (0.2 if page.desc else 0)
-    return score
 
 
 TOP_N = 10

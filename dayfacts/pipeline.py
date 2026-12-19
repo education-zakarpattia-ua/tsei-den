@@ -43,8 +43,10 @@ class Pipeline:
             observances_on(self.calendar, d),
             self.scorer,
             holidays_max=int(c.get("content.holidays_max", 4)),
-            events_max=int(c.get("content.events_max", 3)),
-            births_max=int(c.get("content.births_max", 2)),
+            events_world=int(c.get("content.events_world", 2)),
+            events_ukraine=int(c.get("content.events_ukraine", 2)),
+            births_world=int(c.get("content.births_world", 1)),
+            births_ukraine=int(c.get("content.births_ukraine", 1)),
             include_deaths=bool(c.get("content.include_deaths", False)),
             exclude_ids=exclude_ids,
         )

@@ -18,6 +18,7 @@ class Item:
     fact_id: str = ""
     url: str = ""
     years_ago: int | None = None
+    ukraine: bool = False  # connected with Ukraine: goes to the «В Україні» block / gets a 🇺🇦 mark
 
 
 @dataclass
@@ -70,6 +71,7 @@ def _item(s: Scored) -> Item:
         fact_id=s.fact.id,
         url=page.url if page else "",
         years_ago=s.years_ago,
+        ukraine="ukraine" in s.tags,
     )
 
 
@@ -109,8 +111,10 @@ def compose_template(sel: Selection, hashtags: list[str]) -> Draft:
     )
 
 
-def _item_line(it: Item, kind: str = "event") -> str:
+def _item_line(it: Item, kind: str = "event", flag: bool = False) -> str:
     year = f"**{it.year}** — " if it.year is not None else ""
+    if flag and it.ukraine:
+        year = "🇺🇦 " + year
     note = ""
     if it.years_ago and is_round(it.years_ago):
         n = it.years_ago
@@ -130,10 +134,15 @@ def render_markdown(d: Draft, site_url: str) -> str:
         parts.append(f"💡 {year}{lead}")
     if d.holidays:
         parts.append("🎉 **Свята дня**\n" + "\n".join(d.holidays))
-    if d.events:
-        parts.append("📜 **Цього дня**\n" + "\n".join(_item_line(i) for i in d.events))
+    world = [i for i in d.events if not i.ukraine]
+    ukraine = [i for i in d.events if i.ukraine]
+    if world:
+        parts.append("🌍 **У світі**\n" + "\n".join(_item_line(i) for i in world))
+    if ukraine:
+        parts.append("🇺🇦 **В Україні**\n" + "\n".join(_item_line(i) for i in ukraine))
     if d.births:
-        parts.append("🎂 **Народилися**\n" + "\n".join(_item_line(i, "birth") for i in d.births))
+        births = [i for i in d.births if not i.ukraine] + [i for i in d.births if i.ukraine]
+        parts.append("🎂 **Народилися**\n" + "\n".join(_item_line(i, "birth", flag=True) for i in births))
     if d.deaths:
         parts.append("🕯 **Пам'ятаємо**\n" + "\n".join(_item_line(i, "death") for i in d.deaths))
     link = f"{site_url}/{d.on.month:02d}-{d.on.day:02d}/"

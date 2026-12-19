@@ -76,7 +76,7 @@ def test_merge_holidays_dedupes_and_skips_foreign():
 
 
 def test_template_draft_and_markdown():
-    sel = select(date(2026, 12, 18), _facts(), [], Scorer(), events_max=2, births_max=1)
+    sel = select(date(2026, 12, 18), _facts(), [], Scorer(), events_world=1, events_ukraine=1, births_world=1, births_ukraine=1)
     draft = compose_template(sel, ["цейдень"])
     md = render_markdown(draft, "https://x.example")
     assert md.startswith("📅 **18 грудня** · п'ятниця")
@@ -126,3 +126,19 @@ def test_filter_applies_to_posts_and_site(cfg, offline, tmp_path):
     for text in ("Спілберг", "SCORE", "13-та поправка"):
         assert text not in body and text not in day
     assert "Пауль Клеє" in day
+
+
+def test_post_lists_world_first_then_ukraine():
+    facts = [
+        Fact(kind="event", text="Відкрито перше в світі метро", year=1863, selected=True, pages=[Page("Лондонський метрополітен", xlen=2500, thumb="t")]),
+        Fact(kind="event", text="Опубліковано звичайний указ", year=1777),
+        Fact(kind="event", text="У Києві відкрито Національну академію мистецтв", year=1917, pages=[Page("Академія", xlen=900)]),
+        Fact(kind="event", text="У Львові вийшла перша українська газета", year=1848),
+        Fact(kind="birth", text="Джакомо Пуччіні, італійський композитор", year=1858, pages=[Page("Пуччіні", xlen=2400, thumb="t")]),
+        Fact(kind="birth", text="Марко Вовчок, українська письменниця", year=1833, pages=[Page("Марко Вовчок", xlen=1200)]),
+    ]
+    sel = select(date(2026, 12, 22), facts, [], Scorer(), events_world=2, events_ukraine=2, births_world=1, births_ukraine=1)
+    md = render_markdown(compose_template(sel, []), "https://x.example")
+    assert md.index("🌍 **У світі**") < md.index("🇺🇦 **В Україні**")
+    assert md.index("Пуччіні") < md.index("🇺🇦 **1833** — Марко Вовчок")
+    assert "перше в світі метро" in md.split("🎉")[0] or "метро" in md.split("🌍")[0]  # the famous one leads

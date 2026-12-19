@@ -25,8 +25,10 @@ DEFAULTS: dict[str, Any] = {
     "approval": {"mode": "auto", "notify_admin": True},
     "content": {
         "holidays_max": 4,
-        "events_max": 3,
-        "births_max": 2,
+        "events_world": 2,
+        "events_ukraine": 2,
+        "births_world": 1,
+        "births_ukraine": 1,
         "include_deaths": False,
         "prefer_words": [],
         "avoid_words": [],

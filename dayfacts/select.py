@@ -215,17 +215,44 @@ def _diverse(items: list[Scored], k: int, min_gap_years: int = 15) -> list[Score
     return chosen
 
 
+def fame(f: Fact) -> float:
+    """How widely known a fact is, without any preference for Ukraine: the size of the
+    Wikipedia article, the editors' picks and whether the article has an illustration."""
+    page = f.main_page
+    score = 2.5 if f.selected else 0.0
+    if page:
+        score += min(page.xlen, 3000) / 600 + (0.7 if page.thumb else 0) + (0.2 if page.desc else 0)
+    return score
+
+
+def _world_first(items: list[Scored], k: int) -> list[Scored]:
+    """The best-known non-Ukrainian facts (no tragedies or topics to avoid)."""
+    pool = [s for s in items if "ukraine" not in s.tags and "grim" not in s.tags and "avoid" not in s.tags]
+    pool.sort(key=lambda s: fame(s.fact) + 0.2 * s.score, reverse=True)
+    return _diverse(pool, k)
+
+
+def _ukraine_first(items: list[Scored], k: int, taken: list[Scored]) -> list[Scored]:
+    pool = [s for s in items if "ukraine" in s.tags and s not in taken]
+    pool.sort(key=lambda s: s.score + 0.3 * fame(s.fact), reverse=True)
+    return _diverse(pool, k)
+
+
 def select(
     on: date,
     facts: list[Fact],
     observances: list[Observance],
     scorer: Scorer,
     holidays_max: int = 4,
-    events_max: int = 3,
-    births_max: int = 2,
+    events_world: int = 2,
+    events_ukraine: int = 2,
+    births_world: int = 1,
+    births_ukraine: int = 1,
     include_deaths: bool = False,
     exclude_ids: set[str] | None = None,
 ) -> Selection:
+    """Posts follow the same order as the website: the best-known in the world first,
+    then what concerns Ukraine. If one group is short, the other fills the gap."""
     exclude_ids = exclude_ids or set()
     scored = [scorer.score(f, on) for f in facts if f.kind != "holiday" and f.id not in exclude_ids]
     scored.sort(key=lambda s: s.score, reverse=True)
@@ -233,23 +260,32 @@ def select(
     births = [s for s in scored if s.fact.kind == "birth"]
     deaths = [s for s in scored if s.fact.kind == "death"]
 
-    chosen_events = _diverse(events, events_max)
-    chosen_births = _diverse(births, births_max)
-    # Make sure a Ukrainian person is mentioned when a reasonable candidate exists.
-    if births_max and not any("ukraine" in b.tags for b in chosen_births):
-        ua_birth = next((b for b in births if "ukraine" in b.tags and b.score >= 2.5), None)
-        if ua_birth:
-            chosen_births = (chosen_births[: max(births_max - 1, 0)] + [ua_birth])[:births_max]
-            chosen_births.sort(key=lambda s: s.score, reverse=True)
+    def pick(items: list[Scored], n_world: int, n_ua: int) -> list[Scored]:
+        world = _world_first(items, n_world)
+        ukraine = _ukraine_first(items, n_ua, world)
+        if len(ukraine) < n_ua:  # not enough about Ukraine today: more world facts
+            world = _world_first(items, n_world + n_ua - len(ukraine))
+        elif len(world) < n_world:
+            ukraine = _ukraine_first(items, n_ua + n_world - len(world), world)
+        return world + ukraine
+
+    chosen_events = pick(events, events_world, events_ukraine)
+    chosen_births = pick(births, births_world, births_ukraine)
     chosen_deaths = _diverse(deaths, 2) if include_deaths else []
 
     wiki_holidays = [f for f in facts if f.kind == "holiday"]
     holidays = merge_holidays(observances, wiki_holidays)[:holidays_max]
 
     pool = chosen_events + chosen_births
-    featured = max(pool, key=lambda s: s.score + (1.0 if "science" in s.tags else 0), default=None)
+    world_pool = [s for s in pool if "ukraine" not in s.tags]
+    featured = max(world_pool or pool, key=lambda s: fame(s.fact) + 0.2 * s.score, default=None)
 
-    candidates = (events[:25] + births[:15] + (deaths[:6] if include_deaths else []))
+    def shortlist(items: list[Scored], n: int) -> list[Scored]:
+        by_fame = sorted((s for s in items if "ukraine" not in s.tags), key=lambda s: fame(s.fact), reverse=True)[:n]
+        ua = [s for s in items if "ukraine" in s.tags][:n]
+        return by_fame + ua
+
+    candidates = shortlist(events, 15) + shortlist(births, 10) + (deaths[:6] if include_deaths else [])
     return Selection(
         on=on,
         holidays=holidays,
