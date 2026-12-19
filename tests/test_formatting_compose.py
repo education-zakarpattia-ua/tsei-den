@@ -89,7 +89,7 @@ def test_template_draft_and_markdown():
 def test_content_filter_blocks_russia_but_keeps_ukrainian_history():
     from dayfacts.select import ContentFilter
 
-    f = ContentFilter(["росі", "російськ", "радянськ", "москв", "петербург", "сталін"], keep_if_ukraine=True)
+    f = ContentFilter(["росі", "російськ", "радянськ", "москв", "петербур", "сталін"], keep_if_ukraine=True)
     blocked = [
         Fact(kind="birth", text="Йосип Сталін, радянський військовий та політичний діяч", year=1878),
         Fact(kind="event", text="У Петербурзі відбулася прем'єра опери «Пікова дама»", year=1890),
