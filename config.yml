@@ -14,8 +14,8 @@ site:
   # Повна адреса сайту без «/» у кінці. Якщо залишити як є, на GitHub адреса
   # визначиться сама: https://<ваш-логін>.github.io/<назва-репозиторію>.
   # Для власного домену заповніть cname нижче (url тоді можна не чіпати).
-  url: "https://ostolosh.github.io/tsei-den"
-  cname: ""                  # напр. "den.example.com" — тоді GitHub Pages працюватиме на вашому домені
+  url: "https://education.zakarpattia.ua"
+  cname: "education.zakarpattia.ua"                  # напр. "den.example.com" — тоді GitHub Pages працюватиме на вашому домені
   author: "Цей день"
 
 timezone: "Europe/Kyiv"
