@@ -16,13 +16,13 @@ from .models import Fact
 
 UA = [
     r"україн", r"\bкиїв", r"\bкиєв", r"львів", r"харків", r"одес", r"\bдніпр", r"запоріж", r"запорозьк",
-    r"чернігів", r"полтав", r"житомир", r"вінниц", r"черкас", r"херсон", r"миколаїв", r"луцьк", r"тернопіл",
-    r"хмельниц", r"чернівц", r"ужгород", r"закарпат", r"франківськ", r"кропивницьк", r"\bкрим", r"донецьк",
+    r"чернігів", r"полтав", r"житомир", r"вінниц", r"черкас", r"херсон", r"\bмиколаїв(\b|ськ)", r"\bмиколаєв", r"луцьк", r"тернопіл",
+    r"хмельниц", r"чернівц", r"ужгород", r"закарпат", r"франківськ", r"кропивницьк", r"\bкрим(у|ом|і|ськ\w*)?\b", r"донецьк",
     r"луганськ", r"\bгалич", r"волин", r"буковин", r"поділл", r"козак", r"козацьк", r"гетьман", r"\bсіч\b",
     r"січов", r"\bрусь\b", r"\bрусі\b", r"шевченк", r"грушевськ", r"мазеп", r"сковород", r"петлюр", r"\bунр\b",
-    r"\bзунр\b", r"\bоун\b", r"\bупа\b", r"\bзсу\b", r"чорнобил", r"голодомор", r"майдан", r"кобзар", r"\bусс\b",
+    r"\bзунр\b", r"\bурср\b", r"\bоун\b", r"\bупа\b", r"\bзсу\b", r"чорнобил", r"голодомор", r"майдан", r"кобзар", r"\bусс\b",
     r"біл\w+ церкв", r"крив\w+ (ріг|рог|роз)", r"маріупол", r"кременчу", r"мелітопол", r"бердянськ", r"нікопол", r"краматорськ",
-    r"слов.янськ", r"ізмаїл", r"\bумань", r"\bумані", r"кам.янець-поділ", r"мукачев", r"\bхуст", r"берегов", r"дрогобич",
+    r"слов.янськ", r"\bумань", r"\bумані", r"кам.янець-поділ", r"мукачев", r"\bхуст", r"берегов", r"дрогобич",
     r"коломи", r"ніжин", r"\bострог", r"батурин", r"чигирин", r"глухів", r"переяслав", r"\bканів", r"карпат", r"дністр",
 ]
 SCIENCE = [
@@ -50,6 +50,38 @@ def _compile(words: list[str]) -> re.Pattern | None:
     if not words:
         return None
     return re.compile("|".join(f"(?:{w})" for w in words), re.IGNORECASE)
+
+
+class ContentFilter:
+    """Removes unwanted facts completely (posts, AI candidates, website).
+
+    A fact is blocked when its text, article title or description contains a word that
+    starts with one of block_words. With keep_if_ukraine, facts about Ukraine stay
+    (e.g. the Russian invasion, the Holodomor, repressions against Ukrainians).
+    """
+
+    def __init__(self, block_words: list[str] | None = None, keep_if_ukraine: bool = True):
+        words = [w.strip().lower() for w in block_words or [] if str(w).strip()]
+        self.block = re.compile("|".join(r"\b" + re.escape(w) for w in words), re.IGNORECASE) if words else None
+        self.ua = _compile(UA)
+        self.keep_if_ukraine = keep_if_ukraine
+
+    def blocked(self, fact: Fact) -> bool:
+        if not self.block:
+            return False
+        parts = [fact.text] + [p.title for p in fact.pages] + [p.desc for p in fact.pages]
+        haystack = " ".join(parts).lower()
+        if not self.block.search(haystack):
+            return False
+        # the exception looks at the fact itself, not at the article description
+        return not (self.keep_if_ukraine and self.ua.search(fact.text.lower()))
+
+    def apply(self, facts: list[Fact]) -> list[Fact]:
+        return [f for f in facts if not self.blocked(f)]
+
+    @classmethod
+    def from_config(cls, cfg) -> "ContentFilter":
+        return cls(cfg.get("content.block_words", []), bool(cfg.get("content.block_keep_ukraine", True)))
 
 
 @dataclass

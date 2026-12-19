@@ -30,6 +30,8 @@ DEFAULTS: dict[str, Any] = {
         "include_deaths": False,
         "prefer_words": [],
         "avoid_words": [],
+        "block_words": [],
+        "block_keep_ukraine": True,
         "hashtags": ["цейдень"],
     },
     "ai": {"enabled": True, "model": "claude-opus-5-5", "effort": "medium"},

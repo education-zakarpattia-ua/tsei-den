@@ -19,7 +19,7 @@ from .formatting import to_html, to_plain
 from .images import render_card, render_default_og
 from .models import Fact
 from .posts import Post, PostStore
-from .select import Scorer, merge_holidays
+from .select import ContentFilter, Scorer, merge_holidays
 from .sources.wikipedia import WikipediaSource
 
 
@@ -74,6 +74,7 @@ class SiteBuilder:
         self.wiki = wiki or WikipediaSource(cfg.wiki_dir, lang=str(cfg.get("wikipedia.language", "uk")))
         self.calendar = calendar if calendar is not None else load_calendar(cfg.calendar_file)
         self.scorer = Scorer(cfg.get("content.prefer_words", []), cfg.get("content.avoid_words", []))
+        self.filter = ContentFilter.from_config(cfg)
         self.env = Environment(
             loader=FileSystemLoader(str(cfg.templates_dir)),
             autoescape=select_autoescape(["html", "xml"]),
@@ -104,7 +105,7 @@ class SiteBuilder:
 
     def day_view(self, key: str, today: date, published: dict[str, Post], card_dates: set[date]) -> DayView:
         d = self._date_for_key(key, today)
-        facts = self.wiki.facts(key)
+        facts = self.filter.apply(self.wiki.facts(key))
         obs = observances_on(self.calendar, d)
         wiki_h = [f for f in facts if f.kind == "holiday"]
         merged = merge_holidays(obs, wiki_h)

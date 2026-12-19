@@ -11,7 +11,7 @@ from .config import Config
 from .dates import day_key
 from .models import Fact
 from .posts import Post
-from .select import Scorer, Selection, select
+from .select import ContentFilter, Scorer, Selection, select
 from .sources.wikipedia import WikipediaSource
 
 log = logging.getLogger(__name__)
@@ -28,10 +28,12 @@ class Pipeline:
         self.calendar = calendar if calendar is not None else load_calendar(cfg.calendar_file)
         self.scorer = Scorer(cfg.get("content.prefer_words", []), cfg.get("content.avoid_words", []))
         self.ai_client = ai_client
+        self.filter = ContentFilter.from_config(cfg)
 
     def facts_for(self, d: date, now: datetime, fetch: bool = True) -> list[Fact]:
         key = day_key(d)
-        return self.wiki.ensure(key, now) if fetch else self.wiki.facts(key)
+        facts = self.wiki.ensure(key, now) if fetch else self.wiki.facts(key)
+        return self.filter.apply(facts)
 
     def selection(self, d: date, now: datetime, exclude_ids: set[str] | None = None, fetch: bool = True) -> Selection:
         c = self.cfg

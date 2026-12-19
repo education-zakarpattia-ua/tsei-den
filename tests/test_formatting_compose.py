@@ -84,3 +84,45 @@ def test_template_draft_and_markdown():
     assert "[Більше про 18 грудня](https://x.example/12-18/)" in md
     assert "#цейдень #18грудня" in md
     assert draft.fact_ids and all(len(i) == 6 for i in draft.fact_ids)
+
+
+def test_content_filter_blocks_russia_but_keeps_ukrainian_history():
+    from dayfacts.select import ContentFilter
+
+    f = ContentFilter(["росі", "російськ", "радянськ", "москв", "петербург", "сталін"], keep_if_ukraine=True)
+    blocked = [
+        Fact(kind="birth", text="Йосип Сталін, радянський військовий та політичний діяч", year=1878),
+        Fact(kind="event", text="У Петербурзі відбулася прем'єра опери «Пікова дама»", year=1890),
+        Fact(kind="event", text="Російські війська на чолі з Суворовим захопили Ізмаїл", year=1790),
+        Fact(kind="birth", text="Наталія Фатєєва, актриса, дочка Миколаївна", year=1934,
+             pages=[Page("Наталія Фатєєва", desc="радянська та російська акторка")]),
+        Fact(kind="event", text="У радянському кримінальному праві скасовано поняття", year=1958),
+        Fact(kind="birth", text="Любов Добржанська, акторка театру й кіно", year=1908,
+             pages=[Page("Добржанська", desc="українсько-російська акторка")]),
+    ]
+    kept = [
+        Fact(kind="event", text="Російські хакери здійснили кібератаку на енергетичні компанії України", year=2015),
+        Fact(kind="event", text="Радянські війська вступили до Харкова: почалася Радянсько-українська війна", year=1917),
+        Fact(kind="event", text="Пауль Клеє намалював картину", year=1920),
+    ]
+    assert all(f.blocked(x) for x in blocked)
+    assert not any(f.blocked(x) for x in kept)
+    strict = ContentFilter(["росі", "російськ"], keep_if_ukraine=False)
+    assert strict.blocked(kept[0])
+    assert not ContentFilter([]).blocked(blocked[0])
+
+
+def test_filter_applies_to_posts_and_site(cfg, offline, tmp_path):
+    from dayfacts.publish import Clients
+    from dayfacts.tick import Runner
+    from conftest import kyiv
+
+    cfg.data["content"]["block_words"] = ["американськ", "сша"]  # the fixture day has no Russian facts
+    out = tmp_path / "_site"
+    r = Runner(cfg, now=kyiv(2026, 12, 18, 9, 0), clients=Clients())
+    r.tick(site_out=out)
+    body = r.store.get(date(2026, 12, 18)).body
+    day = (out / "12-18" / "index.html").read_text(encoding="utf-8")
+    for text in ("Спілберг", "SCORE", "13-та поправка"):
+        assert text not in body and text not in day
+    assert "Пауль Клеє" in day
