@@ -21,9 +21,17 @@ log = logging.getLogger(__name__)
 _SIZE = re.compile(r"/(\d+)px-")
 
 
+# Wikimedia serves thumbnails only in standard widths; any other width gets HTTP 400.
+THUMB_STEPS = (120, 250, 330, 500, 960, 1280, 1920)
+
+
 def sized(url: str, px: int) -> str:
-    """Wikimedia thumbnail URL of another width (…/800px-File.jpg → …/1000px-File.jpg)."""
-    return _SIZE.sub(f"/{px}px-", url, count=1) if "/thumb/" in url else url
+    """Wikimedia thumbnail URL of another width, rounded up to an allowed step
+    (…/960px-File.jpg with px=640 → …/960px-File.jpg; px=500 → …/500px-File.jpg)."""
+    if "/thumb/" not in url:
+        return url  # a small original without thumbnails
+    step = next((s for s in THUMB_STEPS if s >= px), THUMB_STEPS[-1])
+    return _SIZE.sub(f"/{step}px-", url, count=1)
 
 
 def file_page(image: str, lang: str = "uk") -> str:
@@ -68,7 +76,7 @@ def cached_photo(url: str, cache_dir: Path, session=None) -> Path | None:
         if session is None:
             from .sources.wikipedia import _session
             session = _session()
-        resp = session.get(sized(url, 1000), timeout=30)
+        resp = session.get(sized(url, 960), timeout=30)
         if resp.status_code != 200 and "/thumb/" in url:
             resp = session.get(url, timeout=30)  # some files have no 1000px version
         resp.raise_for_status()

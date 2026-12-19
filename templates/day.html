@@ -29,7 +29,7 @@
 <section class="photos" aria-label="Фото дня">
 {% for ph in day.photos %}
   <figure class="photo">
-    <a href="{{ ph.url }}" rel="noopener"><img src="{{ ph.thumb }}" alt="{{ ph.text }}" loading="lazy" decoding="async"></a>
+    <a href="{{ ph.url }}" rel="noopener"><img src="{{ ph.thumb }}" srcset="{{ ph.thumb }} 500w, {{ ph.thumb2x }} 960w" sizes="(max-width: 600px) 100vw, 370px" alt="{{ ph.text }}" loading="lazy" decoding="async" onerror="this.closest('figure').remove()"></a>
     <figcaption><span class="ph-label">{{ ph.label }}</span><b>{{ ph.year_label }}</b> — {{ ph.text }}<br><a class="ph-credit" href="{{ ph.credit }}" rel="noopener">Фото: Вікісховище</a></figcaption>
   </figure>
 {% endfor %}

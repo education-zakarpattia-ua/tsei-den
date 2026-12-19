@@ -68,4 +68,15 @@ def test_photo_of_the_day(cfg, offline, tmp_path, monkeypatch):
     assert "📷 [Фото: Вікісховище](" in post.body
     assert downloads  # the card was built with the photo
     day = (out / "12-18" / "index.html").read_text(encoding="utf-8")
-    assert 'class="photos"' in day and "640px-X.jpg" in day and "Фото: Вікісховище" in day
+    assert 'class="photos"' in day and "500px-X.jpg" in day and "960px-X.jpg 960w" in day and "Фото: Вікісховище" in day
+
+
+def test_thumbnail_sizes_snap_to_wikimedia_steps():
+    from dayfacts.photos import sized
+
+    url = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/X.jpg/960px-X.jpg?utm_source=uk.wikipedia.org"
+    assert "/500px-X.jpg" in sized(url, 500)
+    assert "/960px-X.jpg" in sized(url, 640)   # 640 is not allowed: rounded up
+    assert "/960px-X.jpg" in sized(url, 1000) or "/1280px-X.jpg" in sized(url, 1000)
+    original = "https://upload.wikimedia.org/wikipedia/commons/5/51/Small.jpg"
+    assert sized(original, 500) == original     # no thumbnails for small originals
