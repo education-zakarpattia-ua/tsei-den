@@ -279,3 +279,19 @@ def test_preview_retry_when_admin_has_not_started_bot(cfg, monkeypatch, offline)
     tg2 = FakeTelegram()
     runner(cfg, monkeypatch, kyiv(2026, 12, 17, 13, 30), tg=tg2).tick()
     assert all(p.meta.get("preview") for p in PostStore(cfg.posts_dir).all() if p.status == "draft")
+
+
+def test_site_only_post_goes_to_channels_once_they_are_set_up(cfg, monkeypatch, offline):
+    r = Runner(cfg, now=kyiv(2026, 12, 18, 9, 0), clients=Clients())  # no tokens yet
+    r.tick()
+    post = PostStore(cfg.posts_dir).get(date(2026, 12, 18))
+    assert post.status == "published" and post.meta["site_only"]
+    tg = FakeTelegram()
+    result = runner(cfg, monkeypatch, kyiv(2026, 12, 18, 9, 30), tg=tg).tick()  # tokens added
+    assert result.published == [date(2026, 12, 18)]
+    assert len([c for c in tg.calls if c[1] == "@test_channel"]) == 1
+    post = PostStore(cfg.posts_dir).get(date(2026, 12, 18))
+    assert post.delivery["telegram"]["ok"] and "site_only" not in post.meta
+    tg2 = FakeTelegram()
+    runner(cfg, monkeypatch, kyiv(2026, 12, 18, 10, 0), tg=tg2).tick()
+    assert not [c for c in tg2.calls if c[1] == "@test_channel"]  # and only once

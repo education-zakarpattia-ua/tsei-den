@@ -23,7 +23,7 @@ from .dates import all_day_keys, day_key, human_day, now_in
 from .images import render_card
 from .pipeline import Pipeline
 from .posts import Post, PostStore
-from .publish import Clients, deliver, delivery_report
+from .publish import Clients, configured, deliver, delivery_report, enabled_channels
 from .site import SiteBuilder
 
 log = logging.getLogger(__name__)
@@ -110,15 +110,19 @@ class Runner:
     def publish_due(self, force: bool = False) -> Post | None:
         post = self.store.get(self.today)
         forced = force or self.state.get("force_publish") == self.today.isoformat()
+        # Today's post went to the website only (no channels yet) and the channels have just been
+        # set up: send it to them now instead of waiting for tomorrow.
+        reopen = bool(post and post.status == "published" and post.meta.get("site_only")
+                      and any(configured(c, self.cfg, self.clients) for c in enabled_channels(self.cfg)))
         if post and forced and post.status != "published":
             post.meta.pop("failed", None)  # /publish: give the failed channels a fresh start
             for state in post.delivery.values():
                 if not state.get("ok"):
                     state["attempts"] = 0
-        if not post or post.status in ("published", "skipped") or post.meta.get("failed"):
+        if not post or (post.status in ("published", "skipped") and not reopen) or post.meta.get("failed"):
             self.state.pop("force_publish", None)
             return None
-        if not forced:
+        if not forced and not reopen:
             if not self._time_reached(str(self.cfg.get("schedule.publish_time", "08:00"))):
                 return None
             if not post.publishable(self.cfg.approval_mode):

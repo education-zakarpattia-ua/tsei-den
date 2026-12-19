@@ -176,13 +176,17 @@ def deliver(post: Post, cfg: Config, clients: Clients, now: datetime, image: Pat
         for c in channels
     )
     any_ok = any((post.delivery.get(c) or {}).get("ok") for c in channels)
-    if channels and done and post.status != "published":
+    if channels and done:
         if any_ok:
-            post.status = "published"
-            post.meta["published_at"] = now.isoformat(timespec="seconds")
-        else:
+            if post.status != "published":
+                post.status = "published"
+                post.meta["published_at"] = now.isoformat(timespec="seconds")
+                changed = True
+            if post.meta.pop("site_only", None):  # it was on the website only; now it is in the channels too
+                changed = True
+        elif post.status != "published" and not post.meta.get("failed"):
             post.meta["failed"] = True  # every channel failed MAX_ATTEMPTS times: stop retrying
-        changed = True
+            changed = True
     return changed
 
 
