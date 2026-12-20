@@ -12,6 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from .dates import MONTHS_GEN, weekday_name
+from .logo import paste_mark
 
 W, H = 1200, 630
 BG = (14, 38, 84)
@@ -102,7 +103,9 @@ def render_card(d: date, teaser: str, fonts_dir: Path, out_path: Path, brand: st
     draw.ellipse((-220, 380, 420, 1020), fill=BG_SHAPE2)
 
     x0 = 72
-    draw.text((x0, 58), brand.upper(), font=brand_font, fill=YELLOW)
+    paste_mark(img, (x0 - 4, 44), 52)
+    draw = ImageDraw.Draw(img)
+    draw.text((x0 + 58, 58), brand.upper(), font=brand_font, fill=YELLOW)
     draw.text((x0 - 8, 92), str(d.day), font=day_font, fill=WHITE)
     draw.text((x0, 340), MONTHS_GEN[d.month - 1].upper(), font=month_font, fill=YELLOW)
     draw.text((x0, 428), f"{weekday_name(d)} · {d.year}", font=small_font, fill=MUTED)
@@ -165,22 +168,25 @@ def render_card(d: date, teaser: str, fonts_dir: Path, out_path: Path, brand: st
 
 
 def render_default_og(fonts_dir: Path, out_path: Path, brand: str, tagline: str, domain: str = "") -> Path:
+    """The site-wide share picture: the logo, the name and the tagline."""
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
     draw.ellipse((780, -260, 1500, 460), fill=BG_SHAPE2)
     draw.ellipse((-220, 380, 420, 1020), fill=BG_SHAPE2)
-    title_font = _font(fonts_dir, "Unbounded-Bold.ttf", 96)
-    text_font = _font(fonts_dir, "Onest-SemiBold.ttf", 42)
+    paste_mark(img, (78, 150), 250)
+    draw = ImageDraw.Draw(img)
+    title_font = _font(fonts_dir, "Unbounded-Bold.ttf", 92)
+    text_font = _font(fonts_dir, "Onest-SemiBold.ttf", 40)
     small = _font(fonts_dir, "Onest-Regular.ttf", 30)
-    draw.text((80, 190), brand, font=title_font, fill=WHITE)
-    y = 330
-    for line in wrap(tagline, text_font, 1000, 2):
-        draw.text((84, y), line, font=text_font, fill=YELLOW)
-        y += 56
+    draw.text((372, 178), brand, font=title_font, fill=WHITE)
+    y = 312
+    for line in wrap(tagline, text_font, 760, 2):
+        draw.text((376, y), line, font=text_font, fill=YELLOW)
+        y += 54
     if domain:
         draw.text((84, H - 90), domain, font=small, fill=MUTED)
     draw.rectangle((0, H - 12, W // 2, H), fill=(0, 87, 183))
     draw.rectangle((W // 2, H - 12, W, H), fill=YELLOW)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    img.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(out_path, optimize=True)
+    img.save(out_path, optimize=True)
     return out_path

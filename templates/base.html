@@ -8,7 +8,10 @@
 <link rel="canonical" href="{{ canonical }}">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0E2654">
+<link rel="icon" href="{{ site_url }}/favicon.ico" sizes="32x32">
 <link rel="icon" href="{{ site_url }}/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ site_url }}/apple-touch-icon.png">
+<link rel="manifest" href="{{ site_url }}/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="{{ site.name }}" href="{{ site_url }}/feed.xml">
 <meta property="og:type" content="{% block og_type %}website{% endblock %}">
 <meta property="og:locale" content="uk_UA">
@@ -26,7 +29,7 @@
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="{{ site_url }}/"><span class="logo" aria-hidden="true"></span>{{ site.name }}</a>
+    <a class="brand" href="{{ site_url }}/"><img src="{{ site_url }}/logo-white.svg" alt="{{ site.name }}" height="30"></a>
     <nav aria-label="Розділи"><a href="{{ site_url }}/">Сьогодні</a><a href="{{ site_url }}/calendar/">Календар</a></nav>
   </div>
 </header>

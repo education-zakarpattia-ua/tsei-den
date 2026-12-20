@@ -205,3 +205,12 @@ def delivery_report(post: Post, cfg: Config) -> tuple[str, bool]:
             mark = f"⚠️ {st.get('error', 'помилка')}"
         parts.append(f"{names[channel]}: {mark}")
     return "\n".join(parts), failed
+
+
+def set_channel_avatar(cfg: Config, clients: Clients) -> str:
+    """Put the logo (assets/logo/avatar.png) as the Telegram channel's photo."""
+    channel = telegram_channel()
+    if not clients.telegram or not channel:
+        raise TelegramError("немає TELEGRAM_BOT_TOKEN або TELEGRAM_CHANNEL_ID")
+    clients.telegram.set_chat_photo(channel, cfg.root / "assets" / "logo" / "avatar.png")
+    return channel

@@ -20,6 +20,7 @@ on:
           - publish       # опублікувати сьогоднішній пост негайно
           - build         # лише перебудувати сайт
           - fetch-all     # завантажити дані Вікіпедії для всіх 366 днів (до 25 хв за запуск)
+          - avatar        # поставити логотип аватаркою Telegram-каналу
 
 permissions:
   contents: write
@@ -65,6 +66,7 @@ jobs:
             publish)   python -m dayfacts publish --force && python -m dayfacts build ;;
             build)     python -m dayfacts build ;;
             fetch-all) python -m dayfacts fetch --all && python -m dayfacts build ;;
+            avatar)    python -m dayfacts avatar ;;
             *)
               if [ "$EVENT" = "push" ]; then python -m dayfacts tick --force
               else python -m dayfacts tick

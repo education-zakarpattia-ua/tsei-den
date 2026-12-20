@@ -252,10 +252,26 @@ class SiteBuilder:
         (out / "sitemap.xml").write_text(self.env.get_template("sitemap.xml").render(urls=urls, lastmod=today.isoformat()), encoding="utf-8")
         (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {self.cfg.site_url}/sitemap.xml\n", encoding="utf-8")
 
-        for name in ("favicon.svg",):
+        for name in ("favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+                     "logo.svg", "logo-white.svg"):
             src = self.cfg.static_dir / name
             if src.exists():
                 shutil.copy(src, out / name)
+        manifest = {
+            "name": str(self.cfg.get("site.name")),
+            "short_name": str(self.cfg.get("site.name")),
+            "description": str(self.cfg.get("site.description") or ""),
+            "lang": "uk",
+            "start_url": f"{self.cfg.site_url}/",
+            "display": "standalone",
+            "background_color": "#F6F5F1",
+            "theme_color": "#0E2654",
+            "icons": [
+                {"src": f"{self.cfg.site_url}/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+                {"src": f"{self.cfg.site_url}/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+            ],
+        }
+        (out / "site.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
         if self.cfg.get("site.cname"):
             (out / "CNAME").write_text(str(self.cfg.get("site.cname")).strip() + "\n", encoding="utf-8")
         (out / ".nojekyll").write_text("", encoding="utf-8")

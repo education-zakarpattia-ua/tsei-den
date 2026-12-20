@@ -94,6 +94,11 @@ class Telegram:
         data["photo"] = photo
         return self.call("sendPhoto", data)
 
+    def set_chat_photo(self, chat_id, photo: Path) -> None:
+        """Channel avatar (the bot needs the «change channel info» admin right)."""
+        with photo.open("rb") as fh:
+            self.call("setChatPhoto", {"chat_id": chat_id}, files={"photo": (photo.name, fh, "image/png")}, attempts=1)
+
     def edit_text(self, chat_id, message_id: int, text: str, buttons: dict | None = None) -> None:
         try:
             self.call("editMessageText", {

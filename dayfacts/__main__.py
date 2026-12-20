@@ -9,6 +9,7 @@
   fetch [KEY ...|--all] download Wikipedia data (keys like 12-18)
   card DATE            render the picture card
   check                show what is configured (no secrets are printed)
+  avatar               set the logo as the Telegram channel photo
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ def _now(args, cfg) -> datetime:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dayfacts", description="«Цей день»: автоматичні пости про цей день в історії")
     parser.add_argument("command", nargs="?", default="tick",
-                        choices=["tick", "plan", "preview", "regen", "publish", "build", "fetch", "card", "check"])
+                        choices=["tick", "plan", "preview", "regen", "publish", "build", "fetch", "card", "check", "avatar"])
     parser.add_argument("args", nargs="*")
     parser.add_argument("--config", default=None)
     parser.add_argument("--site-out", default="_site")
@@ -56,6 +57,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "check":
         return check(cfg)
+
+    if args.command == "avatar":
+        from .publish import Clients, set_channel_avatar
+        from .publishers.telegram import TelegramError
+
+        try:
+            channel = set_channel_avatar(cfg, Clients.from_env(cfg))
+            print(f"Аватарку каналу {channel} оновлено.")
+            return 0
+        except TelegramError as exc:
+            print(f"Не вдалося: {exc}. Бот має бути адміністратором каналу з правом "
+                  "«Змінювати інформацію про канал».", file=sys.stderr)
+            return 1
 
     runner = Runner(cfg, now=now)
     today = now.date()

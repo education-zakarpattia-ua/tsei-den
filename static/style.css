@@ -7,8 +7,8 @@ a{color:var(--accent);text-underline-offset:3px}
 .wrap{max-width:760px;margin:0 auto;padding:0 20px}
 .top{background:#0e2654;color:#fff}
 .top-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
-.brand{color:#fff;text-decoration:none;font-weight:800;font-size:20px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
-.logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(#0057b7 50%,#ffd500 50%);display:inline-block}
+.brand{display:flex;align-items:center}
+.brand img{display:block;height:30px;width:auto}
 .top nav{display:flex;gap:18px}
 .top nav a{color:#dfe6f5;text-decoration:none;font-weight:600;font-size:15px}
 .top nav a:hover{color:#ffd500}

@@ -5,7 +5,7 @@
 {% block og_title %}{{ day.title }} — цей день в історії{% endblock %}
 {% block og_image %}{{ day.og_image }}{% endblock %}
 {% block head %}
-<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "name": day.title ~ " — цей день в історії", "description": day.description, "url": canonical, "inLanguage": "uk"}|tojson }}</script>
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebPage", "name": day.title ~ " — цей день в історії", "description": day.description, "url": canonical, "inLanguage": "uk", "publisher": {"@type": "Organization", "name": site.name, "logo": {"@type": "ImageObject", "url": site_url ~ "/icon-512.png"}}}|tojson }}</script>
 {% endblock %}
 {% block main %}
 <nav class="daynav" aria-label="Інші дні">

@@ -92,3 +92,42 @@ def test_flags_and_emblems_are_not_photos():
         assert not usable(Page("X", thumb=t.format(name))), name
     for name in ("Taras_Shevchenko_selfportrait_oil_1840.jpg", "Hagia_Sophia_Mars_2013.jpg", "WWImontage.jpg"):
         assert usable(Page("X", thumb=t.format(name))), name
+
+
+def test_logo_everywhere(cfg, offline, tmp_path):
+    from PIL import Image
+    from dayfacts.logo import YELLOW, mark_image, mark_svg
+
+    out = tmp_path / "_site"
+    Runner(cfg, now=kyiv(2026, 12, 18, 9, 0), clients=Clients()).tick(site_out=out)
+    for name in ("logo-white.svg", "favicon.svg", "favicon.ico", "apple-touch-icon.png", "icon-512.png", "site.webmanifest"):
+        assert (out / name).exists(), name
+    home = (out / "index.html").read_text(encoding="utf-8")
+    assert 'src="https://test.example/df/logo-white.svg"' in home and 'rel="apple-touch-icon"' in home
+    assert '"logo": {"@type": "ImageObject"' in (out / "12-18" / "index.html").read_text(encoding="utf-8")
+    assert "<svg" in mark_svg() and YELLOW in mark_svg()
+    m = mark_image(64)
+    assert m.mode == "RGBA" and m.getpixel((0, 0))[3] == 0  # transparent corner
+    card = Image.open(out / "img" / "2026-12-18.jpg").convert("RGB")
+    # the yellow inside the first binder ring of the mark (pasted at (68, 44), 52 px)
+    r, g, b = card.getpixel((68 + round(172 * 52 / 512), 44 + round(100 * 52 / 512)))
+    assert r > 180 and g > 160 and r > b + 80  # yellow (JPEG softens it a little)
+
+
+def test_channel_avatar(cfg, monkeypatch):
+    from dayfacts.publish import set_channel_avatar
+    from conftest import FakeTelegram
+
+    calls = []
+
+    class Tg(FakeTelegram):
+        def set_chat_photo(self, chat_id, photo):
+            calls.append((chat_id, photo.name, photo.exists()))
+
+    monkeypatch.setenv("TELEGRAM_CHANNEL_ID", "https://t.me/tsei_den")
+    cfg.root.joinpath("assets", "logo").mkdir(parents=True, exist_ok=True)
+    import shutil
+    from conftest import ROOT
+    shutil.copy(ROOT / "assets" / "logo" / "avatar.png", cfg.root / "assets" / "logo" / "avatar.png")
+    assert set_channel_avatar(cfg, Clients(telegram=Tg())) == "@tsei_den"
+    assert calls == [("@tsei_den", "avatar.png", True)]
